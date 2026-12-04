@@ -5,6 +5,9 @@
 
 ## 1. Normative language is the contract
 
+**Learning goal:** Turn text from a companion specification into traceable requirements without
+promoting figures, examples or unresolved conditions into server obligations.
+
 A companion specification is not one picture to recreate. A useful implementation record separates:
 
 - **shall / mandatory**: absence blocks conformance for the stated profile;
@@ -48,6 +51,20 @@ uv run python examples/ch22_reading_companion_spec.py
 The example uses a clearly labelled illustrative profile against the demo `PumpType`. It does not
 claim to implement an external companion standard. In UaExpert or Prosys, browse the required
 BrowsePaths and compare NodeClass, DataType and ModellingRule with the cited source clause.
+
+## 5. Common mistakes and learning exercise
+
+| Mistake | Observable symptom | Correction |
+| --- | --- | --- |
+| Turning a figure into a mandatory requirement | servers fail a profile the text never required | require a normative source and strength |
+| Treating Optional as "anything goes" | present nodes carry wrong kind or DataType | check present optional declarations too |
+| Applying a Conditional row without evaluating its condition | an irrelevant feature blocks conformance | record and resolve the condition first |
+
+**Exercise:** Take one `shall`, one `may` and one `for example` sentence from a companion document.
+Create three `CompanionRequirement` rows and justify the requirement level plus exact source of
+each. Success means the informative sentence never becomes a blocker.
+
+## 6. What's next
 
 Chapter 23 applies a verified profile through the authoring API; Chapter 24 handles multiple model
 profiles and vendor fallback. The profile/report split remains the audit trail through both.

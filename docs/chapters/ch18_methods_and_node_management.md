@@ -5,6 +5,9 @@ tests: `tests/unit/test_server_runtime.py`, `tests/integration/test_server_runti
 
 ## 1. A Method node is not a function
 
+**Learning goal:** Separate a Method's address-space declaration, its server-owned implementation,
+and a client's permission to call it.
+
 Chapter 9 discovers and calls a Method through the client service. Chapter 16 authors the Method
 node and its `InputArguments`/`OutputArguments`. Neither chapter executes Python. OPC UA separates
 the address-space declaration from the implementation owned by the server process.
@@ -58,7 +61,19 @@ Confirm that each method's `Executable` and `UserExecutable` attributes are true
 `InputArguments`/`OutputArguments` signatures match the actual call. A runtime node that has been
 deleted must no longer be browsable below its owning Object.
 
-## 5. Boundary carried into later chapters
+## 5. Common mistakes and learning exercise
+
+| Mistake | Observable symptom | Correction |
+| --- | --- | --- |
+| Setting `Executable=True` and treating that as permission | a user can discover the method but receives an authorization refusal | keep executability and session authorization separate |
+| Registering callback behavior on the client process | the declaration exists, but Call returns no implementation | bind behavior only in the server owner |
+| Deleting by an arbitrary NodeId | one runtime feature removes another feature's node | scope deletion to an owned parent/name set |
+
+**Exercise:** Replace the callback with one that rejects a negative input and make the expected
+OPC UA result observable to the caller. Success means a correct NodeId and argument list alone do
+not hide a negative business outcome.
+
+## 6. What's next
 
 Events in Chapter 19 are emitted by the server process, but they are not Methods and do not return
 Call results. History in Chapter 20 stores state transitions, including method-driven changes, but

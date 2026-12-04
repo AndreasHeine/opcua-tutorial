@@ -5,6 +5,9 @@
 
 ## 1. Four different things
 
+**Learning goal:** Separate authenticated identity, role capability, Variable access metadata and
+server-side service enforcement before making an authorization decision.
+
 - Authentication proves which identity opened the session.
 - Roles group permissions independently of NodeIds.
 - Variable `AccessLevel` advertises whether a client may read/write the Value for that identity's
@@ -49,6 +52,20 @@ uv run python examples/ch26_users_roles_permissions.py
 In UaExpert or Prosys connect anonymously, read a writable Variable and attempt the write; then
 connect as the configured user and repeat. Compare the service result with the node's AccessLevel.
 The UI should not imply that a writable bit overrides session authorization.
+
+## 5. Common mistakes and learning exercise
+
+| Mistake | Observable symptom | Correction |
+| --- | --- | --- |
+| Equating `UserAccessLevel` with authentication | anonymous and authenticated sessions appear interchangeable | inspect identity token and server policy |
+| Trusting a client-side role decision | a direct client bypasses the UI and reaches the server | enforce the policy server-side too |
+| Giving a role unknown-but-similar spelling | access is accidentally inherited or inconsistent | fail closed on unknown roles |
+
+**Exercise:** Add a role with Read but no ManageNodes, then compare the local `AuthorizationDecision`
+with the server's AddNodes result. Success means the application can explain the denial before the
+wire request, while the server still remains the final authority.
+
+## 6. What's next
 
 Chapter 27 carries certificates, identities and endpoint policies into deployment configuration:
 ports, hostnames, containers and network trust boundaries.

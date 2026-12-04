@@ -5,6 +5,9 @@
 
 ## 1. A log line is an interface
 
+**Learning goal:** Emit stable, correlatable operational fields while redacting credentials and
+keeping one event per log record.
+
 A useful OPC UA log says enough to correlate an operational decision without becoming a packet dump:
 
 - endpoint/ApplicationURI, security policy/mode and selection reason;
@@ -51,5 +54,24 @@ The JSON line must parse as a whole, retain policy/endpoint/status/source time, 
 password value. In a collector such as jq or the target log backend, verify one line per record and
 that exceptions are a string field rather than newline-separated malformed JSON.
 
-Chapter 29 turns these diagnostic fields into assertions and fault-injection checkpoints; Chapter
-30 exposes selected health/log-safe summaries through external interfaces.
+## 4. Common mistakes and learning exercise
+
+| Mistake | Observable symptom | Correction |
+| --- | --- | --- |
+| Logging complete config objects | credentials leave the process | use structural redaction and allowlists |
+| Logging only free-form exception text | incidents cannot be grouped or counted | add stable fields and codes |
+| Omitting correlation IDs | reconnect, subscription and sample logs cannot be joined | carry session/subscription/item IDs where available |
+
+**Exercise:** Add nested `private_key_password` and token fields, emit one JSON line, parse it with
+`json.loads`, and assert every secret is redacted. Success means the original config object remains
+unchanged and the event still contains its endpoint/model/status context.
+
+## 5. Review boundary
+
+This chapter proves structured output and field redaction. It does not claim third-party exception
+messages are safe automatically; those strings still require source and secret review.
+
+## 6. What's next
+
+Chapter 29 turns diagnostic fields into test assertions and fault-injection evidence; Chapter 30
+exposes selected health/log-safe summaries through external interfaces.

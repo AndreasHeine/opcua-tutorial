@@ -5,6 +5,9 @@
 
 ## 1. An event is not a data change
 
+**Learning goal:** Build an event request as an ordered filter/select contract and keep event data
+separate from Variable `DataValue` quality.
+
 A monitored Variable sends a `DataChangeNotification`: one NodeId, its `DataValue` and the
 ClientHandle. An event monitored item sends an `EventNotification`, selected through an
 `EventFilter`. Event fields are ordered by the filter's SelectClause; there is no single `Value`
@@ -49,7 +52,19 @@ UaExpert or Prosys should subscribe to events on the `Line1` Object, select `Eve
 `SourceName`, `Severity`, `Message` and `Line`, and observe the generated `LineEventType` event.
 Changing the select clause should change the columns, not the event semantics.
 
-## 5. Reuse later
+## 5. Common mistakes and learning exercise
+
+| Mistake | Observable symptom | Correction |
+| --- | --- | --- |
+| Treating Event Severity as `StatusCode` | event severity is logged as Good/Bad quality | retain it as an event field |
+| Assuming a fixed event payload | selected columns vary or arrive in another order | bind values to the SelectClause order |
+| Routing events through the data-change buffer | event identity and queue semantics are lost | use an event-specific delivery path |
+
+**Exercise:** Remove `Line` from the select clause, emit the same event, and verify that the server
+returns fewer columns without changing the event itself. Then add `EventId` and `Time` and compare
+receipt order by time rather than by arrival convenience.
+
+## 6. What's next
 
 Chapter 20 discusses event history separately from data history. Chapter 28 logs event arrival
 and monitored-item metadata without claiming an event is a process value. Production gateways

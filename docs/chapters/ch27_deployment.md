@@ -5,6 +5,9 @@
 
 ## 1. Bind address and advertised address answer different questions
 
+**Learning goal:** Review where the server listens, what URL it announces and which machine/network
+boundary actually owns reachability.
+
 The server binds a socket on `host:port`. It advertises endpoint URLs that clients must dial. In a
 container or behind a proxy those values often differ:
 
@@ -41,5 +44,24 @@ machine with UaExpert/Prosys using only the advertised endpoint. A local connect
 host proves nothing about DNS, firewall or published URL. Confirm the endpoint returned by
 GetEndpoints uses the same externally reachable host and fixed port accepted at the network edge.
 
-Chapter 28 begins Part 8 by making these deployment, security and model decisions observable in
-structured logs and diagnostics.
+## 4. Common mistakes and learning exercise
+
+| Mistake | Observable symptom | Correction |
+| --- | --- | --- |
+| Advertising a wildcard | clients try to dial `0.0.0.0` | advertise a DNS name/IP reachable by clients |
+| Advertising loopback from a container | remote clients connect to themselves | use the external host/port mapping |
+| Testing only on the server machine | DNS/firewall/proxy failure remains invisible | connect from a second machine |
+
+**Exercise:** Review the same advertised URL for local, container and proxy modes. Success means
+only the topology-appropriate combination is deployable and the report names the specific error or
+warning.
+
+## 5. Review boundary
+
+This chapter reviews topology offline and checks the demo endpoint online. A full container test
+must additionally prove the published port and DNS name from outside the container network.
+
+## 6. What's next
+
+Chapter 28 makes these deployment, security and model decisions observable in structured logs and
+diagnostics without leaking credentials.

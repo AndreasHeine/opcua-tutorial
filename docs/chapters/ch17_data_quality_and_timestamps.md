@@ -5,6 +5,9 @@
 
 ## 1. Why a value is not the measurement
 
+**Learning goal:** Keep a process measurement, its quality and its two clocks together, then make
+freshness a separate application decision.
+
 OPC UA reads a `DataValue`, not a naked Python number. The object carries a Value, a StatusCode,
 a SourceTimestamp and a ServerTimestamp. Discarding all but the Value changes the measurement:
 
@@ -65,7 +68,19 @@ server clock while retaining the source age.
 The expected decision is independent of the UI: an Uncertain status remains distinct from Good,
 and Bad is never publishable merely because a numeric value appeared in the past.
 
-## 5. Reuse in later chapters
+## 5. Common mistakes and learning exercise
+
+| Mistake | Observable symptom | Correction |
+| --- | --- | --- |
+| Publishing only `Value` | a Bad or Uncertain sample looks identical to current Good data | retain `status` and `quality` |
+| Subtracting the server timestamp | old source data appears fresh | calculate freshness from `SourceTimestamp` |
+| Inventing `SourceTimestamp` on missing data | clocks appear healthy without source evidence | keep it `None` and apply the configured policy |
+
+**Exercise:** Change `stale_after_seconds` to 2 and decide, for each Good/Uncertain/Bad sample,
+whether an operator UI, an event/log sink and a historian should keep it. Success means the three
+decisions are explicit and none treats `Bad` as publishable current data.
+
+## 6. What's next
 
 - Chapter 18 attaches this `DataValue` policy to method-driven state changes.
 - Chapter 19 carries event severity separately from Variable quality; they are not the same status.

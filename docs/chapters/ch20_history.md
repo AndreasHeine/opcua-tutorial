@@ -5,6 +5,9 @@
 
 ## 1. Historization is a server contract
 
+**Learning goal:** Distinguish a server's retained history contract from the samples an application
+actually observed, and preserve quality/timestamps in both directions.
+
 A node with `Historizing=True` is not necessarily a history service a client may query. The server
 must expose `HistoryRead` and retain samples under its own policy. Retention count, deadband,
 modified-data support, source order and continuation points are server decisions.
@@ -49,9 +52,24 @@ In UaExpert or Prosys, open History on the demo Temperature node, select a short
 compare the same count and SourceTimestamp values. The capability shown by the server must be
 verified with a HistoryRead request; `Historizing=True` alone is not enough.
 
-## 4. Limits and what comes next
+## 4. Theory boundary
 
 This chapter intentionally does not implement processed history aggregates, event history, or a
 persistent gateway historian. Those have separate service contracts and storage requirements.
+
+## 5. Common mistakes and learning exercise
+
+| Mistake | Observable symptom | Correction |
+| --- | --- | --- |
+| Treating `Historizing=True` as proof of query support | HistoryRead fails or returns policy-dependent gaps | execute HistoryRead and inspect results |
+| Exporting only historical numbers | a Bad/Uncertain point becomes an apparently valid sample | retain status and timestamps |
+| Claiming application history is complete | disconnect gaps are hidden | record only observations and expose the gap |
+
+**Exercise:** Limit `SampleHistory` to two items, append four samples with different source times,
+and query a subinterval. Success means eviction is visible, ordering follows source time, and the
+application does not claim the evicted or unobserved values exist.
+
+## 6. What's next
+
 Part 6 applies these readers to companion information models. Later production chapters add
 security, observability and interface durability around the same preserved samples.

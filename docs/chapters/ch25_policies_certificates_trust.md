@@ -5,6 +5,9 @@
 
 ## 1. Security is a negotiation tuple
 
+**Learning goal:** Treat policy/mode selection, server identity and trust material as three linked
+but separate checks before opening an authenticated session.
+
 An OPC UA endpoint is a combination of URL/transport, SecurityPolicy, MessageSecurityMode, token
 types and server identity. `GetEndpoints` is the authority for that combination. A client that
 merely changes `SignAndEncrypt` in a config may be selecting a tuple the server never offered.
@@ -38,6 +41,7 @@ certificate as trusted because it parses successfully.
 ## 3. Run and verify
 
 ```console
+uv run python examples/ch25_security_certificates.py --demo
 uv run python examples/ch25_security_certificates.py --endpoint opc.tcp://127.0.0.1:4840
 uv run python examples/ch25_security_certificates.py --certificate path/to/server.pem
 ```
@@ -46,6 +50,26 @@ The demo server intentionally remains unsecured and publishes no certificate; th
 boundary, not a production recommendation. In UaExpert or Prosys inspect the endpoint list and
 certificate ApplicationURI. A secured connection must fail when the certificate is untrusted or
 the URI differs, even if TLS/cryptographic setup otherwise succeeds.
+
+## 4. Common mistakes and learning exercise
+
+| Mistake | Observable symptom | Correction |
+| --- | --- | --- |
+| Selecting a policy the endpoint did not offer | connection setup fails despite valid files | select from `GetEndpoints` |
+| Trusting a parsable self-signed certificate automatically | an unrelated peer becomes trusted | require an explicit fingerprint/trust-store decision |
+| Checking only ApplicationURI | an untrusted certificate with a copied URI passes | require both trust and URI agreement |
+
+**Exercise:** Create two certificates with the same ApplicationURI and trust only one. Verify that
+the matching fingerprint succeeds and the copied URI alone fails. The demo server intentionally
+cannot prove a secured connection; use a secured UaExpert/Prosys endpoint for that final check.
+
+## 5. Review boundary
+
+The example currently proves endpoint discovery and certificate identity, not a secured end-to-end
+demo session. That boundary must remain visible until the server publishes a certificate and a
+secured endpoint.
+
+## 6. What's next
 
 Chapter 26 separates authenticated identity from roles/permissions. A trusted server certificate
 proves server identity; it says nothing about which user may call a method or write a Variable.

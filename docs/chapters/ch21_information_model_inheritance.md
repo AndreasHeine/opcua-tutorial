@@ -5,6 +5,9 @@
 
 ## 1. Browse the model as two contracts
 
+**Learning goal:** Compare two expanded type reports as semantic contracts and detect overlap that
+a successful browse alone would hide.
+
 A companion specification extends OPC UA by publishing TypeDefinitionNodes and
 InstanceDeclarations. A server is allowed to expose more than one semantic model on the same
 Object hierarchy: a companion `PumpType` and a vendor-specific extension, for example. A client
@@ -55,5 +58,19 @@ inherited component resolves through the same BrowseName and retains the superty
 rule. Compare the rows with `analyze_type_overlap`; the analyzer must not “repair” a mismatch that
 the address space does not repair.
 
-Part 6's next chapters add normative/optional classification, companion-model authoring and
-fallback policies on top of this report rather than hiding overlap behind a successful browse.
+## 5. Common mistakes and learning exercise
+
+| Mistake | Observable symptom | Correction |
+| --- | --- | --- |
+| Comparing only own declarations | inherited conflicts disappear | use the expanded `TypeReport` |
+| Matching DisplayName or description | semantically different BrowseNames appear equal | compare BrowseName and wire contract |
+| Selecting whichever type browses first | output depends on address-space order | report and resolve overlap explicitly |
+
+**Exercise:** Change `PumpType.SetPoint` to a different DataType in a temporary test model and run
+the overlap analysis against another model. Success means the report classifies it as a conflict,
+not as a near match or a unique node.
+
+## 6. What's next
+
+Chapter 22 adds normative/optional evidence to each declaration. That profile determines which
+conflicts or omissions are blocking, rather than hiding them behind a successful browse.

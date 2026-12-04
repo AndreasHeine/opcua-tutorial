@@ -5,6 +5,9 @@
 
 ## 1. Assembly is a lifecycle
 
+**Learning goal:** Express readiness as an ordered, auditable sequence of independently proven
+components instead of inferring health from a connected client object.
+
 The gateway is not “a Client with extras”. It has an explicit sequence:
 
 1. validate configuration, security material and deployment endpoint;
@@ -62,5 +65,20 @@ outward queue state remain application concerns. A deployment must prove session
 subscription and outward readiness separately rather than treating one successful connection as
 all four.
 
-This completes the 31-chapter tutorial. The roadmap's capstone can assemble these existing blocks
-without adding hidden one-off behavior.
+## 5. Common mistakes and learning exercise
+
+| Mistake | Observable symptom | Correction |
+| --- | --- | --- |
+| Marking healthy immediately after connect | model/subscription/queue are not ready | use one phase per proven component |
+| Replacing the lifecycle state during reconnect | history of degradation disappears | retain state and append transitions |
+| Integrating components through global mutable objects | restart and shutdown order become implicit | inject typed records and own lifetimes |
+
+**Exercise:** Introduce a degraded subscription and a full outbound gate. Update the lifecycle and
+health projection separately, then define the exact condition that returns to Running. Success means
+“connected” and “ready” cannot be confused.
+
+## 6. What's next: the capstone
+
+This completes the 31-chapter curriculum. The current example is a lifecycle contract, not the final
+continuously running gateway. The capstone will instantiate and coordinate the existing client,
+supervision, buffer/spool, model selection, outward interface and diagnostics blocks end to end.
