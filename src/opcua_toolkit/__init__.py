@@ -149,6 +149,14 @@ from opcua_toolkit.model_selection import (
     SelectionOutcome,
     select_model,
 )
+from opcua_toolkit.modeling import (
+    ModelingFinding,
+    ModelingSeverity,
+    method_signature_changed,
+    review_browse_name,
+    review_method_evolution,
+    review_type_evolution,
+)
 from opcua_toolkit.quality import QualityReader, QualitySample
 from opcua_toolkit.read import BulkReader, BulkReadStats, ReadResult
 from opcua_toolkit.resilience import ConnectionStatus, ConnectionSupervisor
@@ -314,6 +322,8 @@ __all__ = [
     "ModelCandidate",
     "ModelOverlapReport",
     "ModelSelection",
+    "ModelingFinding",
+    "ModelingSeverity",
     "ModellingRule",
     "MonitoredItemHandle",
     "NamespaceExplorer",
@@ -404,11 +414,15 @@ __all__ = [
     "load_gateway",
     "log_with",
     "make_variant",
+    "method_signature_changed",
     "offer_many",
     "read_certificate",
     "redact_fields",
     "resolve_data_type",
+    "review_browse_name",
     "review_deployment",
+    "review_method_evolution",
+    "review_type_evolution",
     "select_model",
     "type_definition_name",
     "unwrap",

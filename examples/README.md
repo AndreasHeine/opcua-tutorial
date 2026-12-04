@@ -46,6 +46,7 @@ the corresponding chapter page.
 | 29 | `ch29_testing_fault_injection.py` | Faults produce inspectable evidence |
 | 30 | `ch30_interfaces_out.py` | Keep transport adapters outside the OPC UA session |
 | 31 | `ch31_architecture.py` | Lifecycle phases make readiness explicit |
+| Bonus | `bonus_modeling_best_practices.py` | Review naming and compatibility before publishing a model |
 
 `gateway.yaml` remains the deployment starting point. `capstone_edge_gateway.py` now assembles the
 core blocks in a bounded end-to-end run. It proves configuration, discovery, model evidence,

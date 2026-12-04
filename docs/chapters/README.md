@@ -53,6 +53,7 @@ as deployment review, logging, outward interfaces and lifecycle architecture.
 | [29](ch29_testing.md) | Testing | 8 | `examples/ch29_testing_fault_injection.py` |
 | [30](ch30_interfaces_out.md) | Interfaces out | 8 | `examples/ch30_interfaces_out.py` |
 | [31](ch31_architecture.md) | Architecture | 8 | `examples/ch31_architecture.py` |
+| [Bonus](bonus_modeling_best_practices.md) | OPC UA Modelling Best Practices | cross-cutting | `examples/bonus_modeling_best_practices.py` |
 
 ## Running any built chapter
 

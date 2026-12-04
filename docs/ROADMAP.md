@@ -102,6 +102,14 @@ Building blocks: `server` (`model`, `reader`, `authoring`) (Chapter 16).
 | 30 | Interfaces out | REST, messaging and health endpoints: exposing an OPC UA client without turning it into a web server | built: `examples/ch30_interfaces_out.py` |
 | 31 | Architecture | The shape of an edge gateway: components, lifetimes, restarts, configuration and what a deployment must survive | built: `examples/ch31_architecture.py` |
 
+## Bonus chapter - Modelling Best Practices
+
+An additional chapter, [bonus_modeling_best_practices.md](chapters/bonus_modeling_best_practices.md),
+operationalizes selected recommendations from OPC-11030, Version 1.03.04: BrowseName conventions,
+backward compatibility, Method signatures, inheritance/composition and DataType choice. It is not
+part of the numbered 1–31 curriculum, because it is a cross-cutting design review used especially by
+Parts 5 and 6.
+
 ## Capstone - the OPC UA edge gateway
 
 `examples/capstone_edge_gateway.py` is the bounded tutorial assembly. It loads a validated

@@ -119,7 +119,8 @@ down.
 
 All 31 chapter pages exist, and Chapters 4–31 have runnable examples plus unit and/or
 integration proof. Parts 5–8 cover the server side, companion specifications, security,
-logging, testing, outward interfaces and lifecycle architecture.
+logging, testing, outward interfaces and lifecycle architecture. The bonus chapter on OPC 11030
+Modelling Best Practices adds a cross-cutting model-review toolkit.
 
 The bounded capstone is now runnable as `examples/capstone_edge_gateway.py`; it assembles config,
 discovery, model reading, subscriptions, buffering, supervision and shutdown. A long-running

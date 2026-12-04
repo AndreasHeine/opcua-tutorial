@@ -57,7 +57,8 @@ def read_example_contract(path: Path) -> ExampleContract:
 
 def all_example_contracts(root: Path) -> tuple[ExampleContract, ...]:
     """Read and validate every numbered chapter script once."""
-    return tuple(read_example_contract(path) for path in sorted(root.glob("ch*.py")))
+    numbered = sorted(root.glob("ch*.py"))
+    return tuple(read_example_contract(path) for path in numbered)
 
 
 def _doc_fields(doc: str) -> dict[str, str]:
