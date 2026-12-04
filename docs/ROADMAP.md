@@ -17,7 +17,7 @@ and the capstone reuses all of them.
 | 6 | 21-24 | Companion specifications: reading one, applying one, surviving two | **built and tested** |
 | 7 | 25-27 | Security: policies and certificates, users and roles, deployment | **built and tested** |
 | 8 | 28-31 | Production concerns: logging, testing, interfaces out, architecture | **built and tested** |
-| - | capstone | The OPC UA edge gateway, assembled from Parts 2-8 | planned |
+| - | capstone | The bounded OPC UA edge gateway, assembled from Parts 2-8 | **built and tested**; production daemon/adapters remain deployment work |
 
 ## Part 1 - Foundations
 
@@ -104,12 +104,15 @@ Building blocks: `server` (`model`, `reader`, `authoring`) (Chapter 16).
 
 ## Capstone - the OPC UA edge gateway
 
-One program that reads a companion-specification address space (Part 6) through a
-secured session (Part 7), supervises its subscriptions (Part 3), buffers and
-replays what it could not send (Part 4), exposes health and data over an interface
-(Chapter 30), is deployable as a container (Chapter 31) and explains itself in logs
-(Chapter 28). Every component in it is a chapter's building block; none of them is
-written for the capstone.
+`examples/capstone_edge_gateway.py` is the bounded tutorial assembly. It loads a validated
+configuration, profiles the server, resolves configured paths, reads model coverage, creates a
+subscription, buffers real notifications, runs supervision and shuts down in reverse order. It is
+verified by `tests/integration/test_gateway_runner.py` and described in
+[the capstone chapter](chapters/capstone_edge_gateway.md).
+
+A production daemon may add a secured certificate endpoint, concrete REST/messaging acknowledgement,
+persistent spool replay and container process management. Those remain adapter/deployment work; the
+capstone does not fake them by counting a local buffer as delivery.
 
 ## What "done" means here
 

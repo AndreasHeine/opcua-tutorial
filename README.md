@@ -121,9 +121,11 @@ All 31 chapter pages exist, and Chapters 4–31 have runnable examples plus unit
 integration proof. Parts 5–8 cover the server side, companion specifications, security,
 logging, testing, outward interfaces and lifecycle architecture.
 
-The capstone remains separate: Chapter 31 defines the assembly contract and state model, but a
-single continuously running edge-gateway program is still planned. [docs/ROADMAP.md](docs/ROADMAP.md)
-tracks that final integration work.
+The bounded capstone is now runnable as `examples/capstone_edge_gateway.py`; it assembles config,
+discovery, model reading, subscriptions, buffering, supervision and shutdown. A long-running
+production daemon with concrete REST/messaging acknowledgements and secured container deployment
+remains intentionally separate adapter work. See [the capstone page](docs/chapters/capstone_edge_gateway.md)
+and [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Origin and licence
 

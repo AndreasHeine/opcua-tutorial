@@ -47,9 +47,10 @@ the corresponding chapter page.
 | 30 | `ch30_interfaces_out.py` | Keep transport adapters outside the OPC UA session |
 | 31 | `ch31_architecture.py` | Lifecycle phases make readiness explicit |
 
-`gateway.yaml` remains the deployment starting point. The capstone gateway is tracked in the
-roadmap; Chapter 31's state model is one of its assembly blocks, not yet a claim that every block
-runs as one long-lived process.
+`gateway.yaml` remains the deployment starting point. `capstone_edge_gateway.py` now assembles the
+core blocks in a bounded end-to-end run. It proves configuration, discovery, model evidence,
+subscriptions, buffering, supervision and shutdown; a long-lived production daemon with concrete
+REST/messaging delivery remains adapter/deployment work.
 
 ## Running network examples
 

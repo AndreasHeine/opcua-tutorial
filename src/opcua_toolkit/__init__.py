@@ -130,6 +130,7 @@ from opcua_toolkit.errors import (
 )
 from opcua_toolkit.events import DemoEventSource, EventRecord, EventSubscriber
 from opcua_toolkit.gateway import EdgeGatewayState, GatewayPhase, GatewayTransition
+from opcua_toolkit.gateway_runner import EdgeGateway, GatewayRunReport, load_gateway
 from opcua_toolkit.health import ServerHealth, ServiceLevelBand, classify_service_level
 from opcua_toolkit.history import HistoryReader, HistorySample, SampleHistory
 from opcua_toolkit.inspector import AccessRights, NodeDescriptor, NodeInspector
@@ -277,6 +278,7 @@ __all__ = [
     "DeploymentSeverity",
     "DiscoveredServer",
     "DropPolicy",
+    "EdgeGateway",
     "EdgeGatewayState",
     "EndpointDiscovery",
     "EndpointInfo",
@@ -289,6 +291,7 @@ __all__ = [
     "FindingSeverity",
     "GatewayHealth",
     "GatewayPhase",
+    "GatewayRunReport",
     "GatewayTransition",
     "HealthState",
     "HistoryReader",
@@ -398,6 +401,7 @@ __all__ = [
     "format_seconds",
     "inject_fault",
     "load_config",
+    "load_gateway",
     "log_with",
     "make_variant",
     "offer_many",

@@ -1,8 +1,9 @@
 # Chapters
 
 All 31 chapter pages now exist. Chapters 1–3 establish the mental model and repository
-rules; Chapters 4–31 contain runnable programs and tests against the live demo server.
-The capstone assembly is tracked separately in [../ROADMAP.md](../ROADMAP.md).
+rules; Chapters 4–31 contain runnable programs and tests against the live demo server. The bounded
+assembly is documented in [capstone_edge_gateway.md](capstone_edge_gateway.md), while a production
+daemon and concrete outward adapters remain roadmap deployment work.
 
 Every chapter follows the same learning contract:
 
