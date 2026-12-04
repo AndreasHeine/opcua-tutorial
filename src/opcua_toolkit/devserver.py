@@ -451,6 +451,19 @@ class DemoServer:
         server = self._require_server()
         await server.nodes.server_state.write_value(ua.Variant(state, ua.VariantType.Int32))
 
+    async def set_data_value(self, name: str, data_value: ua.DataValue) -> None:
+        """Publish a complete DataValue for a demo variable.
+
+        Chapter 17 needs to verify the distinction between a value, its StatusCode and its two
+        timestamps. Normal :meth:`set_value` correctly lets asyncua stamp a Good value; this
+        method is the explicit test/failure-injection path for controlled quality states.
+        """
+        node_id = self._tags.get(name)
+        if node_id is None:
+            raise KeyError(f"unknown demo tag {name!r}")
+        node = self._require_server().get_node(node_id)
+        await node.write_attribute(ua.AttributeIds.Value, data_value)
+
     async def set_value(
         self, name: str, value: object, variant_type: ua.VariantType | None = None
     ) -> None:
@@ -469,6 +482,13 @@ class DemoServer:
             raise KeyError(f"unknown demo tag {name!r}")
         server = self._require_server()
         return await server.get_node(node_id).read_value()
+
+    def tag_id(self, name: str) -> ua.NodeId:
+        """Resolve a named demo tag, useful to examples and integration tests."""
+        try:
+            return self._tags[name]
+        except KeyError as exc:
+            raise KeyError(f"unknown demo tag {name!r}") from exc
 
     def tag_ids(self, start: int = 0, stop: int | None = None) -> list[ua.NodeId]:
         """NodeIds of the ``BatchTagNNN`` block used for bulk read/write chapters."""

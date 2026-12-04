@@ -101,6 +101,7 @@ from opcua_toolkit.methods import (
     MethodDescriptor,
     MethodInvoker,
 )
+from opcua_toolkit.quality import QualityReader, QualitySample
 from opcua_toolkit.read import BulkReader, BulkReadStats, ReadResult
 from opcua_toolkit.resilience import ConnectionStatus, ConnectionSupervisor
 from opcua_toolkit.server import (
@@ -234,6 +235,8 @@ __all__ = [
     "OperationLimitError",
     "OperationLimits",
     "PartialFailureError",
+    "QualityReader",
+    "QualitySample",
     "ReadResult",
     "ResolvedConfig",
     "ResolvedValue",

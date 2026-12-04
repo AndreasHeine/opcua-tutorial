@@ -69,7 +69,7 @@ Building blocks: `discovery` (Chapter 13), `config` (Chapter 14), `buffer` and `
 | Chapter | Title | The one thing to understand | Status |
 | --- | --- | --- | --- |
 | 16 | An address space you authored | Object types, variable types, and why a server that only has base nodes is unreadable | built: `examples/ch16_authored_address_space.py` |
-| 17 | Data quality and timestamps | StatusCode, SourceTimestamp and ServerTimestamp are the data; a value without them is an assumption | planned |
+| 17 | Data quality and timestamps | StatusCode, SourceTimestamp and ServerTimestamp are the data; a value without them is an assumption | built: `examples/ch17_data_quality.py` |
 | 18 | Methods and node management | Server-side behaviour, and the difference between a node that exists and one a client may add | planned |
 | 19 | Events | A monitored item on an event source is a different service path than a data change, with its own filter and select clause | planned |
 | 20 | History | What historization on the server gives you, what it does not, and how to build a historian of your own | planned |
