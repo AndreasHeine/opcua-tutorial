@@ -13,10 +13,10 @@ and the capstone reuses all of them.
 | 2 | 4-9 | Reading a server: connect, browse, inspect, read, write, call | **built and tested** |
 | 3 | 10-12 | Keeping data coming: subscriptions, dispatch, supervision | **built and tested** |
 | 4 | 13-15 | Application shapes: discovery-driven config, typed settings, queues | **built and tested** |
-| 5 | 16-20 | Building a server: address space, data quality, methods, events, history | **16 built and tested**, 17-20 planned |
-| 6 | 21-24 | Companion specifications: reading one, applying one, surviving two | planned |
-| 7 | 25-27 | Security: policies and certificates, users and roles, deployment | planned |
-| 8 | 28-31 | Production concerns: logging, testing, interfaces out, architecture | planned |
+| 5 | 16-20 | Building a server: address space, data quality, methods, events, history | **built and tested** |
+| 6 | 21-24 | Companion specifications: reading one, applying one, surviving two | **built and tested** |
+| 7 | 25-27 | Security: policies and certificates, users and roles, deployment | **built and tested** |
+| 8 | 28-31 | Production concerns: logging, testing, interfaces out, architecture | **built and tested** |
 | - | capstone | The OPC UA edge gateway, assembled from Parts 2-8 | planned |
 
 ## Part 1 - Foundations
@@ -78,30 +78,25 @@ Building blocks: `server` (`model`, `reader`, `authoring`) (Chapter 16).
 
 ## Part 6 - Companion specifications
 
+| Chapter | Title | The one thing to understand | Status |
+| --- | --- | --- | --- |
 | 21 | Information model inheritance | How a companion spec extends the base model, and what a client sees when two models overlap | built: `examples/ch21_model_inheritance.py` |
 | 22 | Reading a companion specification | OPC 10000-7 and friends: what is normative, what is a figure, and what a vendor is allowed to omit | built: `examples/ch22_reading_companion_spec.py` |
 | 23 | Applying one | Building and consuming an address space that follows a companion specification, including the nodes you must not invent | built: `examples/ch23_applying_companion_spec.py` |
 | 24 | Two models in one server | Vendor extensions next to a companion model: detection, fallback, and the failure mode of "it browsed fine in the demo" | built: `examples/ch24_multiple_models.py` |
 
-| Chapter | Title | The one thing to understand |
-| --- | --- | --- |
-| 21 | Information model inheritance | How a companion spec extends the base model, and what a client sees when two models overlap |
-| 22 | Reading a companion specification | OPC 10000-7 and friends: what is normative, what is a figure, and what a vendor is allowed to omit |
-| 23 | Applying one | Building and consuming an address space that follows a companion specification, including the nodes you must not invent |
-| 24 | Two models in one server | Vendor extensions next to a companion model: detection, fallback, and the failure mode of "it browsed fine in the demo" |
-
 ## Part 7 - Security
 
-| Chapter | Title | The one thing to understand |
-| --- | --- | --- |
+| Chapter | Title | The one thing to understand | Status |
+| --- | --- | --- | --- |
 | 25 | Policies, certificates and trust | Security is a negotiation with material attached: policy, mode, certificate, and the application URI that has to match | built: `examples/ch25_security_certificates.py` |
 | 26 | Users, roles and permissions | Authentication and authorisation are separate services, and `AccessLevel` is neither of them | built: `examples/ch26_users_roles_permissions.py` |
 | 27 | Deployment | Ports, containers, announced addresses, reverse proxies and firewalls - what has to be true on the network for a client to connect | built: `examples/ch27_deployment.py` |
 
 ## Part 8 - Production concerns
 
-| Chapter | Title | The one thing to understand |
-| --- | --- | --- |
+| Chapter | Title | The one thing to understand | Status |
+| --- | --- | --- | --- |
 | 28 | Logging and diagnostics | A log line is an interface: what a gateway has to say about limits, revisions, refusals and silence | built: `examples/ch28_logging_diagnostics.py` |
 | 29 | Testing | Unit tests for decisions, integration tests against a real server, and fault injection for the cases a demo cannot produce | built: `examples/ch29_testing_fault_injection.py` |
 | 30 | Interfaces out | REST, messaging and health endpoints: exposing an OPC UA client without turning it into a web server | built: `examples/ch30_interfaces_out.py` |
