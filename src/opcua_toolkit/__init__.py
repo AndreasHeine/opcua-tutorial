@@ -132,6 +132,7 @@ from opcua_toolkit.events import DemoEventSource, EventRecord, EventSubscriber
 from opcua_toolkit.health import ServerHealth, ServiceLevelBand, classify_service_level
 from opcua_toolkit.history import HistoryReader, HistorySample, SampleHistory
 from opcua_toolkit.inspector import AccessRights, NodeDescriptor, NodeInspector
+from opcua_toolkit.interfaces import GatewayHealth, HealthState, OutboundGate, OutboundMessage
 from opcua_toolkit.limits import OperationLimits, chunked
 from opcua_toolkit.methods import (
     ArgumentSpec,
@@ -284,6 +285,8 @@ __all__ = [
     "FaultSequence",
     "FaultSpec",
     "FindingSeverity",
+    "GatewayHealth",
+    "HealthState",
     "HistoryReader",
     "HistorySample",
     "Identity",
@@ -318,6 +321,8 @@ __all__ = [
     "OpcuaToolkitError",
     "OperationLimitError",
     "OperationLimits",
+    "OutboundGate",
+    "OutboundMessage",
     "OverlapKind",
     "PartialFailureError",
     "QualityReader",
