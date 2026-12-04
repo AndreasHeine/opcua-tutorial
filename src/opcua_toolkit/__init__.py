@@ -60,6 +60,13 @@ from opcua_toolkit.companion import (
     analyze_model_set,
     analyze_type_overlap,
 )
+from opcua_toolkit.companion_profile import (
+    CompanionProfileReport,
+    CompanionRequirement,
+    RequirementFinding,
+    RequirementLevel,
+    check_companion_profile,
+)
 from opcua_toolkit.config import (
     ApplicationConfig,
     ConfigFinding,
@@ -202,6 +209,8 @@ __all__ = [
     "BulkWriter",
     "CallResult",
     "ClientSettings",
+    "CompanionProfileReport",
+    "CompanionRequirement",
     "ComponentKind",
     "ComponentSpec",
     "ConfigFinding",
@@ -262,6 +271,8 @@ __all__ = [
     "QualityReader",
     "QualitySample",
     "ReadResult",
+    "RequirementFinding",
+    "RequirementLevel",
     "ResolvedConfig",
     "ResolvedValue",
     "RetryPolicy",
@@ -306,6 +317,7 @@ __all__ = [
     "as_node_class",
     "as_qualified_name",
     "buffering_handler",
+    "check_companion_profile",
     "chunked",
     "classify_service_level",
     "coerce_to_variant_type",
