@@ -74,6 +74,8 @@ __all__ = [
     "InstanceComponent",
     "InstanceReport",
     "InstanceSpec",
+    "MethodArgumentSpec",
+    "MethodSpec",
     "ModellingRule",
     "ObjectTypeSpec",
     "TypeCoverage",
@@ -302,13 +304,14 @@ class ComponentKind(StrEnum):
 
     COMPONENT = "component"
     PROPERTY = "property"
+    METHOD = "method"
 
     @property
     def reference_type_id(self) -> ua.NodeId:
         """The hierarchical reference this kind of declaration is hung on."""
-        if self is ComponentKind.COMPONENT:
-            return ua.NodeId(ua.ObjectIds.HasComponent, 0)
-        return ua.NodeId(ua.ObjectIds.HasProperty, 0)
+        if self is ComponentKind.PROPERTY:
+            return ua.NodeId(ua.ObjectIds.HasProperty, 0)
+        return ua.NodeId(ua.ObjectIds.HasComponent, 0)
 
     @property
     def base_variable_type_id(self) -> ua.NodeId:
@@ -318,7 +321,14 @@ class ComponentKind(StrEnum):
         VariableType of a DataVariable and ``PropertyType`` (i=68) as the one used
         whenever a Property has no more concrete type - so a specialised type has to
         subtype the right one, and "which one" is decided by the reference, not by taste.
+
+        Raises:
+            ValueError: ``kind`` is ``METHOD``. A Method is not a Variable and has no
+                VariableType to subtype (OPC 10000-3, 6.2.1 lists Object, Variable and
+                Method as the three things an InstanceDeclaration may be).
         """
+        if self is ComponentKind.METHOD:
+            raise ValueError("a Method declaration has no VariableType to subtype")
         if self is ComponentKind.COMPONENT:
             return BASE_DATA_VARIABLE_TYPE_ID
         return PROPERTY_TYPE_ID
@@ -326,7 +336,14 @@ class ComponentKind(StrEnum):
     @property
     def default_type_definition(self) -> ua.NodeId:
         """The TypeDefinition a declaration of this kind gets when nothing was declared."""
+        if self is ComponentKind.METHOD:
+            raise ValueError("a Method declaration carries no TypeDefinition")
         return self.base_variable_type_id
+
+    @property
+    def is_method(self) -> bool:
+        """True for a Method declaration: behaviour, not a value."""
+        return self is ComponentKind.METHOD
 
 
 class VariableAccess(StrEnum):
@@ -494,6 +511,21 @@ def _validated_browse_name(value: str, *, what: str) -> str:
     return name
 
 
+def _validated_array_dimensions(value: tuple[int, ...] | None) -> tuple[int, ...] | None:
+    """Refuse array dimensions that no ``ValueRank`` could carry.
+
+    OPC 10000-3, 5.6.5 gives ``ArrayDimensions`` one condition: it "is only valid if
+    ValueRank is not equal to Scalar", because a scalar has no dimension to size. A
+    dimension of 0 or less is refused for the same reason a server refuses it: it is a
+    declaration of an array that cannot exist.
+    """
+    if value is None:
+        return None
+    if any(dimension < 1 for dimension in value):
+        raise ValueError("array dimensions must be 1 or greater")
+    return tuple(value)
+
+
 class VariableTypeSpec(BaseModel):
     """A VariableType to author, when the base type is not specific enough.
 
@@ -505,6 +537,8 @@ class VariableTypeSpec(BaseModel):
         name: BrowseName of the VariableType.
         data_type: The specification's data type name, or any data type NodeId.
         rank: ``ValueRank``: scalar, one dimensional array, or "any".
+        array_dimensions: ``ArrayDimensions`` - the length of each dimension when the
+            rank is an array. ``None`` means "array of any length".
         supertype: The VariableType to subtype. ``None`` picks the base type that matches
             the kind of component this type will be used for.
         description: Human text written into ``Description``.
@@ -515,6 +549,9 @@ class VariableTypeSpec(BaseModel):
     name: str
     data_type: DataTypeName = DEFAULT_DATA_TYPE_ID
     rank: VariableRank = VariableRank.SCALAR
+    array_dimensions: Annotated[
+        tuple[int, ...] | None, PlainValidator(_validated_array_dimensions)
+    ] = None
     supertype: NodeIdLike | None = None
     description: str | None = None
 
@@ -523,6 +560,17 @@ class VariableTypeSpec(BaseModel):
     def _browse_name_is_legal(cls, value: str) -> str:
         """Reject a BrowseName a server would reject."""
         return _validated_browse_name(value, what="variable type name")
+
+    @model_validator(mode="after")
+    def _dimensions_need_a_rank(self) -> VariableTypeSpec:
+        """Refuse dimensions declared on a scalar rank."""
+        if self.array_dimensions is not None and self.rank is VariableRank.SCALAR:
+            raise ValueError(
+                f"variable type {self.name} declares array_dimensions with rank "
+                f"{self.rank.value}: OPC 10000-3 5.6.5 makes ArrayDimensions valid only "
+                "when ValueRank is not Scalar"
+            )
+        return self
 
     @property
     def data_type_text(self) -> str:
@@ -560,6 +608,9 @@ class ComponentSpec(BaseModel):
     name: str
     data_type: DataTypeName = DEFAULT_DATA_TYPE_ID
     rank: VariableRank = VariableRank.SCALAR
+    array_dimensions: Annotated[
+        tuple[int, ...] | None, PlainValidator(_validated_array_dimensions)
+    ] = None
     initial: Any = None
     access: VariableAccess = VariableAccess.READ_ONLY
     rule: ModellingRule = ModellingRule.MANDATORY
@@ -589,6 +640,12 @@ class ComponentSpec(BaseModel):
                 "which this toolkit reads but does not author: a placeholder rule describes "
                 "Nodes an instance adds itself, and an author writing one does not get that"
             )
+        if self.array_dimensions is not None and self.rank is VariableRank.SCALAR:
+            raise ValueError(
+                f"component {self.name} declares array_dimensions with rank "
+                f"{self.rank.value}: OPC 10000-3 5.6.5 makes ArrayDimensions valid only "
+                "when ValueRank is not Scalar"
+            )
         if self.variable_type is not None and self.type_definition is not None:
             raise ValueError(
                 f"component {self.name} declares both variable_type "
@@ -607,6 +664,102 @@ class ComponentSpec(BaseModel):
         return data_type_name(self.data_type)
 
 
+class MethodArgumentSpec(BaseModel):
+    """One argument a declared method takes or returns.
+
+    OPC 10000-3, 5.6.3 declares a method's arguments through the ``InputArguments`` and
+    ``OutputArguments`` Properties of the Method node, each an array of the ``Argument``
+    structure with a ``Name``, a ``DataType`` and a ``ValueRank``. Chapter 9 read those
+    names from a server and called by name; this is the author side of the same record.
+
+    Attributes:
+        name: The argument's name, which is what lets a client call by name instead of
+            by position.
+        data_type: The specification's data type name, or any data type NodeId.
+        rank: ``ValueRank`` of the argument.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    name: str
+    data_type: DataTypeName = DEFAULT_DATA_TYPE_ID
+    rank: VariableRank = VariableRank.SCALAR
+
+    @field_validator("name")
+    @classmethod
+    def _browse_name_is_legal(cls, value: str) -> str:
+        """Reject an argument name a client could not address."""
+        return _validated_browse_name(value, what="argument name")
+
+    @property
+    def data_type_text(self) -> str:
+        """The data type as a word, for reports."""
+        return data_type_name(self.data_type)
+
+
+class MethodSpec(BaseModel):
+    """A Method InstanceDeclaration: behaviour a type promises, declared once.
+
+    OPC 10000-3, 6.2.1 defines an InstanceDeclaration as "an Object, Variable or Method
+    Node" - so a Method is a third kind of promise an ObjectType makes, and it carries a
+    ModellingRule like the other two: a Mandatory method every instance must have, an
+    Optional one some do. This module declares the method and its argument list; the
+    callback that runs it belongs to the server that owns the node (Chapter 18), because
+    a declaration authored through a client session cannot execute code in the client.
+
+    Attributes:
+        name: BrowseName of the method.
+        inputs: The ``InputArguments`` of the declaration.
+        outputs: The ``OutputArguments`` of the declaration.
+        rule: The ModellingRule the declaration carries.
+        description: Human text written into ``Description``.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    name: str
+    inputs: tuple[MethodArgumentSpec, ...] = ()
+    outputs: tuple[MethodArgumentSpec, ...] = ()
+    rule: ModellingRule = ModellingRule.MANDATORY
+    description: str | None = None
+
+    @field_validator("name")
+    @classmethod
+    def _browse_name_is_legal(cls, value: str) -> str:
+        """Reject a method name a BrowsePath could not express."""
+        return _validated_browse_name(value, what="method name")
+
+    @model_validator(mode="after")
+    def _names_are_distinct(self) -> MethodSpec:
+        """Refuse the same argument name twice, and a placeholder rule."""
+        if self.rule not in _AUTHORABLE_RULES:
+            raise ValueError(
+                f"method {self.name} asks for the {self.rule.spec_clause} ModellingRule, "
+                "which this toolkit reads but does not author"
+            )
+        names = [argument.name for argument in self.inputs] + [
+            argument.name for argument in self.outputs
+        ]
+        duplicates = sorted({name for name in names if names.count(name) > 1})
+        if duplicates:
+            raise ValueError(
+                f"method {self.name} declares {', '.join(duplicates)} more than once; "
+                "the argument names of one method must be distinct, or a call by name is "
+                "ambiguous"
+            )
+        return self
+
+    def signature(self) -> str:
+        """The argument list as one readable line, for reports and logs."""
+        inputs = ", ".join(
+            f"{argument.name}: {argument.data_type_text}" for argument in self.inputs
+        )
+        outputs = ", ".join(
+            f"{argument.name}: {argument.data_type_text}" for argument in self.outputs
+        )
+        return f"{self.name}({inputs or 'no arguments'}) -> {outputs or 'nothing'}"
+
+
 class ObjectTypeSpec(BaseModel):
     """One object type: its declarations, and whether it may ever be instantiated.
 
@@ -614,6 +767,8 @@ class ObjectTypeSpec(BaseModel):
         name: BrowseName of the ObjectType.
         components: Declarations hung on ``HasComponent``.
         properties: Declarations hung on ``HasProperty``.
+        methods: Method declarations hung on ``HasComponent`` - the third kind of
+            InstanceDeclaration OPC 10000-3, 6.2.1 defines.
         supertype: The ObjectType to subtype - a BrowseName authored earlier in the same
             model, or any ObjectType NodeId. ``None`` means ``BaseObjectType``.
         abstract: ``IsAbstract``. OPC 10000-3, 5.5.2: for ``TRUE`` "no Objects of this
@@ -627,6 +782,7 @@ class ObjectTypeSpec(BaseModel):
     name: str
     components: tuple[ComponentSpec, ...] = ()
     properties: tuple[ComponentSpec, ...] = ()
+    methods: tuple[MethodSpec, ...] = ()
     supertype: str | NodeIdLike | None = None
     abstract: bool = False
     description: str | None = None
@@ -653,7 +809,9 @@ class ObjectTypeSpec(BaseModel):
                 f"object type {self.name} declares no components and no properties; "
                 "a type with no InstanceDeclarations tells a client nothing"
             )
-        names = [declaration.name for declaration, _kind in self.declarations]
+        names = [declaration.name for declaration, _kind in self.declarations] + [
+            method.name for method in self.methods
+        ]
         duplicates = sorted({name for name in names if names.count(name) > 1})
         if duplicates:
             raise ValueError(
@@ -704,6 +862,20 @@ class ObjectTypeSpec(BaseModel):
             declaration.name
             for declaration, _kind in self.declarations
             if declaration.rule is ModellingRule.OPTIONAL
+        )
+
+    @property
+    def method_names(self) -> tuple[str, ...]:
+        """BrowseNames of the methods this type declares, in declaration order."""
+        return tuple(method.name for method in self.methods)
+
+    @property
+    def mandatory_method_names(self) -> tuple[str, ...]:
+        """Methods every instance of this type must have."""
+        return tuple(
+            method.name
+            for method in self.methods
+            if method.rule is ModellingRule.MANDATORY
         )
 
     @property
@@ -764,6 +936,19 @@ class InstanceSpec(BaseModel):
         raise ValueError("values must be a mapping of component BrowseName to value")
 
 
+# ``from __future__ import annotations`` makes every annotation here a string pydantic has to
+# evaluate later, and ``DataTypeName`` hides asyncua's ``ua.NodeId`` behind an alias - which
+# pydantic can only resolve while this module's own namespace is still reachable. The specs
+# defined after ``ComponentSpec`` are therefore rebuilt explicitly, at import, rather than
+# lazily on the first construction (which may happen in a test module that has no ``ua``).
+MethodArgumentSpec.model_rebuild()
+MethodSpec.model_rebuild()
+VariableTypeSpec.model_rebuild()
+ComponentSpec.model_rebuild()
+ObjectTypeSpec.model_rebuild()
+InstanceSpec.model_rebuild()
+
+
 @dataclass(frozen=True, slots=True)
 class VariableTypeReport:
     """A VariableType a server now has, as the server has it.
@@ -773,6 +958,7 @@ class VariableTypeReport:
         browse_name: Its BrowseName.
         data_type: The ``DataType`` it carries, as a name where one is known.
         value_rank: The numeric ``ValueRank`` it carries.
+        array_dimensions: The ``ArrayDimensions`` it carries, or ``None``.
         supertype_id: The VariableType it is a subtype of.
         reused: True when an existing VariableType with the same BrowseName was used
             instead of adding one, which is what makes a gateway restart safe.
@@ -783,14 +969,18 @@ class VariableTypeReport:
     data_type: str
     value_rank: int
     supertype_id: ua.NodeId
+    array_dimensions: tuple[int, ...] | None = None
     reused: bool = False
 
     def summary_line(self) -> str:
         """One report line: what this type says about every variable typed with it."""
         parent = type_definition_name(self.supertype_id)
+        dimensions = (
+            "" if self.array_dimensions is None else f" Dimensions={list(self.array_dimensions)}"
+        )
         return (
             f"{self.browse_name} ({format_node_id(self.node_id)}) subtype of {parent}: "
-            f"DataType={self.data_type} ValueRank={self.value_rank}"
+            f"DataType={self.data_type} ValueRank={self.value_rank}{dimensions}"
         )
 
     def as_dict(self) -> dict[str, Any]:
@@ -800,6 +990,7 @@ class VariableTypeReport:
             "browse_name": self.browse_name,
             "data_type": self.data_type,
             "value_rank": self.value_rank,
+            "array_dimensions": list(self.array_dimensions) if self.array_dimensions else None,
             "supertype_id": _node_id_text(self.supertype_id),
             "reused": self.reused,
         }
@@ -826,6 +1017,8 @@ class DeclarationReport:
         access_mask: The declaration's ``AccessLevel``.
         min_sampling_interval: Its ``MinimumSamplingInterval`` in milliseconds, or ``None``.
         initial_value: The value the declaration carries, which every instance inherits.
+        array_dimensions: The declaration's ``ArrayDimensions``, or ``None`` when it has
+            none (OPC 10000-3, 5.6.5 keeps them beside ``ValueRank``).
         inherited_from: The type this declaration was read from, when it came from a
             supertype rather than from the type being reported.
     """
@@ -842,12 +1035,18 @@ class DeclarationReport:
     initial_value: Any = None
     declared_rule: ModellingRule | None = None
     specialised_type: bool = False
+    array_dimensions: tuple[int, ...] | None = None
     inherited_from: str | None = None
 
     @property
     def type_definition_name(self) -> str:
         """This declaration's TypeDefinition as a readable name."""
         return type_definition_name(self.type_definition_id)
+
+    @property
+    def is_method(self) -> bool:
+        """True when this declaration is a Method, not a value."""
+        return self.kind.is_method
 
     @property
     def will_be_instantiated(self) -> bool:
@@ -882,10 +1081,12 @@ class DeclarationReport:
     def summary_line(self) -> str:
         """One report line: what the type promises, and what the server really says."""
         rule_text = "no modelling rule" if self.rule is None else self.rule.value
+        inherited = "" if self.inherited_from is None else f" inherited from {self.inherited_from}"
+        if self.is_method:
+            return f"{self.browse_name}: method rule={rule_text}{inherited}"
         typed = self.type_definition_name
         if not self.specialised_type:
             typed = f"{typed} (base type)"
-        inherited = "" if self.inherited_from is None else f" inherited from {self.inherited_from}"
         return (
             f"{self.browse_name}: {self.kind.value} rule={rule_text} data={self.data_type} "
             f"type={typed} access={self.access_mask:#04x} "
@@ -908,6 +1109,8 @@ class DeclarationReport:
             "access_mask": self.access_mask,
             "min_sampling_interval": self.min_sampling_interval,
             "initial_value": self.initial_value,
+            "array_dimensions": list(self.array_dimensions) if self.array_dimensions else None,
+            "is_method": self.is_method,
             "inherited_from": self.inherited_from,
         }
 
@@ -931,6 +1134,10 @@ class TypeReport:
         notes: Corrections the author had to make on the way in, in the words used when
             logging them.
         reused: True when an existing ObjectType with this BrowseName was used.
+        spec_deviations: Where the server's model differs from the spec that was just
+            authored, in report lines. Populated when an existing type was reused: a
+            commissioning tool re-run with an edited spec would otherwise report success
+            while the server kept the old declaration.
     """
 
     node_id: ua.NodeId
@@ -943,6 +1150,7 @@ class TypeReport:
     notes: tuple[str, ...] = ()
     reused: bool = False
     own_declaration_count: int = 0
+    spec_deviations: tuple[str, ...] = ()
 
     @property
     def declared_names(self) -> tuple[str, ...]:
@@ -951,19 +1159,43 @@ class TypeReport:
 
     @property
     def mandatory_names(self) -> tuple[str, ...]:
-        """BrowseNames the server says every instance of this type has."""
+        """BrowseNames the server says every instance of this type has.
+
+        Methods are excluded: they are parts of the instance but not parts a value can be
+        written to, so :meth:`AddressSpaceAuthor.instantiate` keeps them out of the set of
+        names a value may be given for.
+        """
         return tuple(
-            declaration.browse_name for declaration in self.declarations if declaration.is_mandatory
+            declaration.browse_name
+            for declaration in self.declarations
+            if declaration.is_mandatory and not declaration.is_method
         )
 
     @property
     def optional_names(self) -> tuple[str, ...]:
-        """BrowseNames an instance may have."""
+        """BrowseNames an instance may have, methods excluded as in :attr:`mandatory_names`."""
         return tuple(
             declaration.browse_name
             for declaration in self.declarations
-            if declaration.rule is ModellingRule.OPTIONAL
+            if declaration.rule is ModellingRule.OPTIONAL and not declaration.is_method
         )
+
+    @property
+    def method_names(self) -> tuple[str, ...]:
+        """BrowseNames of the Method declarations this type carries."""
+        return tuple(
+            declaration.browse_name for declaration in self.declarations if declaration.is_method
+        )
+
+    @property
+    def methods(self) -> tuple[DeclarationReport, ...]:
+        """The Method declarations, with the rules they carry."""
+        return tuple(declaration for declaration in self.declarations if declaration.is_method)
+
+    @property
+    def matches_spec(self) -> bool:
+        """False when a reused type did not match the spec that was just authored."""
+        return not self.spec_deviations
 
     @property
     def instantiable(self) -> bool:
@@ -1033,12 +1265,14 @@ class TypeReport:
         skipped_text = "" if skipped == 0 else f", {skipped} without a modelling rule"
         total = len(self.declarations)
         mandatory = len(self.mandatory_names)
+        methods = len(self.methods)
         types = len(self.specialised_variable_types)
         type_text = "VariableType of their own" if types == 1 else "VariableTypes of their own"
+        method_text = "" if methods == 0 else f", {methods} method(s)"
         return (
             f"type {self.browse_name} ({format_node_id(self.node_id)}) "
             f"{state}: {total} declarations{inherited_text}, "
-            f"{mandatory} mandatory, {types} {type_text}{skipped_text}"
+            f"{mandatory} mandatory, {types} {type_text}{method_text}{skipped_text}"
         )
 
     def as_dict(self) -> dict[str, Any]:
@@ -1055,6 +1289,7 @@ class TypeReport:
             "variable_types": [variable_type.as_dict() for variable_type in self.variable_types],
             "notes": list(self.notes),
             "reused": self.reused,
+            "spec_deviations": list(self.spec_deviations),
         }
 
 
@@ -1267,6 +1502,13 @@ class TypeCoverage:
         variables: Variables found in the subtree.
         untyped_variables: Variables with no ``HasTypeDefinition`` at all.
         usage: One :class:`TypeUsage` per distinct TypeDefinition, most used first.
+        object_types: ObjectTypes found in the subtree - the types an instance could be
+            typed with, counted where the walk reaches them.
+        variable_types: VariableTypes found in the subtree.
+        methods: Method nodes found in the subtree, which is where the declarations of a
+            type live: a type that declares methods shows up here.
+        declarations: InstanceDeclarations found under the types in the subtree, counted
+        by ``HasComponent`` and ``HasProperty`` children of a type node.
         browsed_nodes: How many nodes were visited, so a report can say what it looked at.
         truncated: True when ``max_nodes`` stopped the walk before it finished, in which
             case every count here is a floor and not a total.
@@ -1278,6 +1520,10 @@ class TypeCoverage:
     usage: tuple[TypeUsage, ...]
     browsed_nodes: int
     truncated: bool = False
+    object_types: int = 0
+    variable_types: int = 0
+    methods: int = 0
+    declarations: int = 0
 
     @property
     def base_only_count(self) -> int:
@@ -1296,6 +1542,11 @@ class TypeCoverage:
         """Variables whose TypeDefinition says more than "this is a variable"."""
         return self.variables - self.base_only_count
 
+    @property
+    def declares_anything(self) -> bool:
+        """True when the walk reached at least one type with a declaration."""
+        return self.declarations > 0
+
     def usage_for(self, type_name: str) -> TypeUsage | None:
         """One row of the usage table by type name, or ``None`` when nothing used it."""
         for row in self.usage:
@@ -1307,11 +1558,17 @@ class TypeCoverage:
         """One report line with the number a deployment argues about."""
         stopped = ", truncated" if self.truncated else ""
         specialised = self.specialised_variables
-        return (
+        line = (
             f"{self.start_name}: {self.variables} variables, "
             f"{self.untyped_variables} with no type, {specialised} with a type that says more "
             f"({self.base_only_share:.0%} typed only as a base type{stopped})"
         )
+        if self.object_types or self.variable_types or self.methods:
+            line += (
+                f"; {self.object_types} object types, {self.variable_types} variable types, "
+                f"{self.methods} methods, {self.declarations} declarations on the types"
+            )
+        return line
 
     def as_dict(self) -> dict[str, Any]:
         """JSON-ready form of this coverage report."""
@@ -1322,6 +1579,10 @@ class TypeCoverage:
             "base_only_count": self.base_only_count,
             "specialised_variables": self.specialised_variables,
             "base_only_share": self.base_only_share,
+            "object_types": self.object_types,
+            "variable_types": self.variable_types,
+            "methods": self.methods,
+            "declarations": self.declarations,
             "browsed_nodes": self.browsed_nodes,
             "truncated": self.truncated,
             "usage": [row.as_dict() for row in self.usage],

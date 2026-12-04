@@ -30,6 +30,8 @@ from opcua_toolkit import (
     InstanceComponent,
     InstanceReport,
     InstanceSpec,
+    MethodArgumentSpec,
+    MethodSpec,
     ModellingRule,
     ObjectTypeSpec,
     TypeCoverage,
@@ -910,6 +912,175 @@ def test_a_subtree_with_no_variables_reports_a_share_of_zero_and_not_a_crash():
     assert empty.specialised_variables == 0
     assert "0%" in empty.summary_line()
     assert "0 variables, 0 with no type" in empty.summary_line()
+
+
+def test_coverage_counts_the_type_hierarchy_when_the_walk_reaches_one():
+    """The number Part 6 needs: how much model a server has lives under its types."""
+    typed = coverage(object_types=2, variable_types=1, methods=3, declarations=10)
+    assert typed.declares_anything
+    assert "2 object types" in typed.summary_line()
+    assert "10 declarations on the types" in typed.summary_line()
+    assert "object types" not in coverage().summary_line()
+
+
+# ------------------------------------------------------------------------------- methods
+
+
+def method(name: str = "Reset", **overrides: Any) -> MethodSpec:
+    """One Method declaration, with the argument list a real method would carry."""
+    fields: dict[str, Any] = {
+        "name": name,
+        "inputs": (MethodArgumentSpec(name="reason", data_type="String"),),
+        "outputs": (MethodArgumentSpec(name="cleared", data_type="Boolean"),),
+        "rule": ModellingRule.MANDATORY,
+    }
+    fields.update(overrides)
+    return MethodSpec(**fields)
+
+
+def test_a_method_is_a_third_kind_of_instance_declaration():
+    """OPC 10000-3, 6.2.1: an InstanceDeclaration is "an Object, Variable or Method Node"."""
+    assert ComponentKind.METHOD.is_method
+    assert ComponentKind.METHOD.reference_type_id == ua.NodeId(ua.ObjectIds.HasComponent, 0)
+    with pytest.raises(ValueError, match="no VariableType to subtype"):
+        _ = ComponentKind.METHOD.base_variable_type_id
+
+
+def test_a_method_signature_names_its_arguments_the_way_a_client_calls_them():
+    """Chapter 9 called a method by argument name; the declaration writes those names."""
+    assert method().signature() == "Reset(reason: String) -> cleared: Boolean"
+    assert MethodSpec(name="Ping").signature() == "Ping(no arguments) -> nothing"
+
+
+def test_a_method_refuses_a_placeholder_rule_and_a_duplicated_argument_name():
+    """A placeholder rule is read but never authored, and a call by a doubled name is ambiguous."""
+    with pytest.raises(ValidationError, match="does not author"):
+        method(rule=ModellingRule.OPTIONAL_PLACEHOLDER)
+    with pytest.raises(ValidationError, match="more than once"):
+        method(outputs=(MethodArgumentSpec(name="reason", data_type="Boolean"),))
+
+
+def test_a_type_refuses_a_method_that_collides_with_a_component_name():
+    """OPC 10000-3, 4.6.4: one type shall never reference two Nodes with the same BrowseName."""
+    with pytest.raises(ValidationError, match="Reset more than once"):
+        machine_type(methods=(method("Reset"),), components=(component("Reset"),))
+
+
+def test_method_names_are_reported_and_stay_out_of_the_value_contract():
+    """A Method is a part an instance has, but not a part a value can be written to."""
+    report = TypeReport(
+        node_id=PUMP_TYPE_ID,
+        browse_name="PumpType",
+        abstract=False,
+        supertype_id=ua.NodeId(ua.ObjectIds.BaseObjectType, 0),
+        declarations=(
+            DeclarationReport(
+                browse_name="Temperature",
+                kind=ComponentKind.COMPONENT,
+                node_id=ua.NodeId("PumpType.Temperature", 2),
+                rule=ModellingRule.MANDATORY,
+                type_definition_id=ua.NodeId(ua.ObjectIds.BaseDataVariableType, 0),
+                data_type="Double",
+                value_rank=-1,
+                access_mask=3,
+                min_sampling_interval=None,
+            ),
+            DeclarationReport(
+                browse_name="Reset",
+                kind=ComponentKind.METHOD,
+                node_id=ua.NodeId("PumpType.Reset", 2),
+                rule=ModellingRule.MANDATORY,
+                type_definition_id=None,
+                data_type="none",
+                value_rank=0,
+                access_mask=0,
+                min_sampling_interval=None,
+            ),
+        ),
+    )
+    assert report.method_names == ("Reset",)
+    assert report.mandatory_names == ("Temperature",)
+    assert "1 method(s)" in report.summary_line()
+
+
+# ------------------------------------------------------------------ array dimensions and reuse
+
+
+def test_array_dimensions_are_refused_on_a_scalar_rank():
+    """OPC 10000-3, 5.6.5: ArrayDimensions "is only valid if ValueRank is not equal to Scalar"."""
+    with pytest.raises(ValidationError, match="only when ValueRank is not Scalar"):
+        VariableTypeSpec(name="HistoryType", rank=VariableRank.SCALAR, array_dimensions=(8,))
+    with pytest.raises(ValidationError, match="only when ValueRank is not Scalar"):
+        component("Samples", rank=VariableRank.SCALAR, array_dimensions=(8,))
+
+
+def test_array_dimensions_refuse_a_zero_length_dimension():
+    """A declared array that cannot exist is refused on paper, not discovered at AddNodes."""
+    with pytest.raises(ValidationError, match="1 or greater"):
+        component("Samples", rank=VariableRank.ONE_DIMENSION, array_dimensions=(0,))
+
+
+def test_an_array_declaration_carries_its_dimensions_into_the_report():
+    dimensions = DeclarationReport(
+        browse_name="Samples",
+        kind=ComponentKind.COMPONENT,
+        node_id=ua.NodeId("PumpType.Samples", 2),
+        rule=ModellingRule.MANDATORY,
+        type_definition_id=ua.NodeId(ua.ObjectIds.BaseDataVariableType, 0),
+        data_type="Double",
+        value_rank=1,
+        access_mask=1,
+        min_sampling_interval=None,
+        array_dimensions=(8,),
+    )
+    assert dimensions.as_dict()["array_dimensions"] == [8]
+
+
+def test_a_reused_type_that_no_longer_matches_the_spec_reports_the_deviation():
+    """Re-running a commissioning tool with an edited spec must not report a clean run.
+
+    A reused declaration keeps the ``DataType`` it was created with, so the only honest
+    answer is "the server holds Double, the spec now says Float" - stated, not hidden.
+    """
+    report = TypeReport(
+        node_id=PUMP_TYPE_ID,
+        browse_name="PumpType",
+        abstract=False,
+        supertype_id=ua.NodeId(ua.ObjectIds.BaseObjectType, 0),
+        declarations=(
+            DeclarationReport(
+                browse_name="Temperature",
+                kind=ComponentKind.COMPONENT,
+                node_id=ua.NodeId("PumpType.Temperature", 2),
+                rule=ModellingRule.MANDATORY,
+                type_definition_id=ua.NodeId(ua.ObjectIds.BaseDataVariableType, 0),
+                data_type="Double",
+                value_rank=-1,
+                access_mask=3,
+                min_sampling_interval=None,
+            ),
+        ),
+        reused=True,
+        spec_deviations=(
+            "Temperature: the server holds Double, the spec now says Float",
+            "Vibration: the server declares a component this spec does not declare",
+        ),
+    )
+    assert not report.matches_spec
+    assert len(report.spec_deviations) == 2
+    assert report.as_dict()["spec_deviations"][0].startswith("Temperature")
+
+
+def test_a_fresh_type_has_no_deviations_by_definition():
+    """Deviations are only ever about reuse; a type created now is the spec."""
+    report = TypeReport(
+        node_id=PUMP_TYPE_ID,
+        browse_name="PumpType",
+        abstract=False,
+        supertype_id=ua.NodeId(ua.ObjectIds.BaseObjectType, 0),
+        declarations=(),
+    )
+    assert report.matches_spec
 
 
 def test_a_coverage_report_is_json_ready():

@@ -47,6 +47,8 @@ from opcua_toolkit.server.model import (
     ComponentSpec,
     InstanceReport,
     InstanceSpec,
+    MethodArgumentSpec,
+    MethodSpec,
     ModellingRule,
     ObjectTypeSpec,
     TypeReport,
@@ -199,6 +201,7 @@ class AddressSpaceAuthor:
                 node for a reason other than "it already exists".
         """
         supertype_id, supertype_node = await self._resolve_supertype(spec.supertype)
+        await self._check_subtype_rules(spec, supertype_id)
         notes: list[str] = []
 
         type_node_id = self.node_id(None, fallback_for=spec.name)
@@ -245,6 +248,8 @@ class AddressSpaceAuthor:
             notes.extend(
                 await self._author_declaration(type_node, declaration_spec, kind, variable_type)
             )
+        for method_spec in spec.methods:
+            notes.extend(await self._author_method(type_node, method_spec))
 
         if spec.description:
             await _write_description(type_node, spec.description)
@@ -253,6 +258,7 @@ class AddressSpaceAuthor:
         declared_rules = {
             declaration.name: declaration.rule for declaration, _kind in spec.declarations
         }
+        declared_rules.update({method.name: method.rule for method in spec.methods})
         report = dataclasses.replace(
             report,
             declarations=tuple(
@@ -266,7 +272,11 @@ class AddressSpaceAuthor:
             notes=tuple(notes),
             reused=type_reused,
             supertype_id=supertype_id,
+            spec_deviations=_spec_deviations(spec, report) if type_reused else (),
         )
+        if report.spec_deviations:
+            for deviation in report.spec_deviations:
+                _logger.warning("%s: %s", spec.name, deviation)
         self._types[spec.name] = report
         _logger.info(
             "authored %s (%s) in namespace %d: %s",
@@ -458,6 +468,82 @@ class AddressSpaceAuthor:
             ) from exc
         return await node.read_value()
 
+    async def delete_declaration(
+        self, type_ref: str | TypeReport | NodeIdLike, browse_name: str
+    ) -> str:
+        """Delete one InstanceDeclaration from a type through ``DeleteNodes``.
+
+        This is the author side of the chapter's headline failure mode: "a server that has
+        been edited by hand". Detection belongs to the reader; fixing belongs here, and the
+        permission is the same Admin-gated ``DeleteNodes`` call every authoring call
+        already makes (``asyncua/server/address_space.py`` hands deletes to an Admin and
+        answers every other role with ``BadUserAccessDenied``).
+
+        Args:
+            type_ref: The type the declaration hangs on.
+            browse_name: BrowseName of the declaration to delete.
+
+        Returns:
+            A report line saying what was deleted.
+
+        Raises:
+            AddressSpaceError: The type has no declaration with that BrowseName, or the
+                server refused the delete.
+        """
+        type_report = await self._resolve_type(type_ref)
+        declaration = type_report.declaration(browse_name)
+        if declaration is None:
+            raise AddressSpaceError(
+                f"{type_report.browse_name} declares no {browse_name!r}: it declares "
+                f"{', '.join(type_report.declared_names) or 'nothing'}"
+            )
+        node = Node(self._session, declaration.node_id)
+        try:
+            await node.delete(delete_references=True, recursive=False)
+        except (UaStatusCodeError, UaError) as exc:
+            raise AddressSpaceError(
+                f"the server refused to delete {browse_name} at "
+                f"{format_node_id(declaration.node_id)} from {type_report.browse_name}: {exc}"
+            ) from exc
+        note = (
+            f"deleted the declaration {browse_name} ({format_node_id(declaration.node_id)}) "
+            f"from {type_report.browse_name}; instances already built keep the component, "
+            "so the next read of the type reports drift until they are rebuilt"
+        )
+        _logger.warning("%s", note)
+        self._types.pop(type_report.browse_name, None)
+        return note
+
+    async def delete_instance(self, instance: NodeIdLike | Node, *, recursive: bool = False) -> str:
+        """Delete one instance through ``DeleteNodes``.
+
+        Args:
+            instance: The instance, by NodeId or as a node.
+            recursive: Delete the instance's children too. asyncua's server refuses a
+                delete of a node that still has references unless they are removed with it,
+                so a non-recursive delete of a pump leaves its components behind as orphans
+                only ``DeleteNodes`` with ``DeleteReferences`` can clean up.
+
+        Returns:
+            A report line saying what was deleted.
+
+        Raises:
+            AddressSpaceError: The server refused the delete.
+        """
+        node = instance if isinstance(instance, Node) else Node(self._session, to_nodeid(instance))
+        try:
+            deleted = await node.delete(delete_references=True, recursive=recursive)
+        except (UaStatusCodeError, UaError) as exc:
+            raise AddressSpaceError(
+                f"the server refused to delete {format_node_id(node.nodeid)}: {exc}"
+            ) from exc
+        note = (
+            f"deleted {format_node_id(node.nodeid)} and {len(deleted) - 1} referenced node(s) "
+            f"through DeleteNodes{' recursively' if recursive else ''}"
+        )
+        _logger.warning("%s", note)
+        return note
+
     async def type_of(self, type_ref: str | TypeReport | NodeIdLike) -> TypeReport:
         """The declarations one object type carries, read from the server.
 
@@ -518,6 +604,36 @@ class AddressSpaceAuthor:
             )
         return node_id, node
 
+    async def _check_subtype_rules(self, spec: ObjectTypeSpec, supertype_id: ua.NodeId) -> None:
+        """Refuse a subtype that loosens a promise its supertype already made.
+
+        OPC 10000-3, 6.4.4.2 Table 21 gives a subtype exactly one direction to move a
+        ModellingRule: a declaration the supertype marks ``Mandatory`` "may only stay
+        Mandatory" - tightening Optional to Mandatory is allowed, weakening it is not.
+        The reason is a client's assumption: a client that read ``MachineType`` believes
+        every machine has a temperature, and a ``PumpType`` authored with an optional
+        temperature makes that belief wrong for every pump in the plant - silently,
+        because the address space still browses fine.
+        """
+        if supertype_id == BASE_OBJECT_TYPE_ID:
+            return
+        parent = await self._reader.read_type(supertype_id)
+        weakened: list[str] = []
+        for declaration, _kind in spec.declarations + tuple(
+            (method, ComponentKind.METHOD) for method in spec.methods
+        ):
+            inherited = parent.declaration(declaration.name)
+            if inherited is None or inherited.rule is not ModellingRule.MANDATORY:
+                continue
+            if declaration.rule is ModellingRule.OPTIONAL:
+                weakened.append(
+                    f"{spec.name}.{declaration.name} is declared optional, but "
+                    f"{parent.browse_name}.{declaration.name} is mandatory: OPC 10000-3 "
+                    "6.4.4.2 Table 21 allows a subtype to tighten a rule, never to loosen it"
+                )
+        if weakened:
+            raise AddressSpaceError("; ".join(weakened))
+
     async def _author_variable_type(
         self, spec: ComponentSpec, kind: ComponentKind
     ) -> VariableTypeReport:
@@ -566,6 +682,13 @@ class AddressSpaceAuthor:
             value=declared.rank.value_rank,
             variant_type=ua.VariantType.Int32,
         )
+        if declared.array_dimensions is not None:
+            await _write_attribute(
+                variable_node,
+                ua.AttributeIds.ArrayDimensions,
+                value=list(declared.array_dimensions),
+                variant_type=ua.VariantType.Int32,
+            )
         data_type_id = await _variable_data_type(variable_node)
         if data_type_id is not None and data_type_id != declared.data_type:
             # A type whose DataType is not what was declared is a lie in the report, so it
@@ -675,6 +798,13 @@ class AddressSpaceAuthor:
             value=spec.rank.value_rank,
             variant_type=ua.VariantType.Int32,
         )
+        if spec.array_dimensions is not None:
+            await _write_attribute(
+                declaration_node,
+                ua.AttributeIds.ArrayDimensions,
+                value=list(spec.array_dimensions),
+                variant_type=ua.VariantType.Int32,
+            )
         await _write_attribute(
             declaration_node,
             ua.AttributeIds.AccessLevel,
@@ -701,6 +831,98 @@ class AddressSpaceAuthor:
         # that by deleting whatever rule was there before.
         await declaration_node.set_modelling_rule(mandatory=spec.rule is ModellingRule.MANDATORY)
         return tuple(notes)
+
+    async def _author_method(self, type_node: Node, spec: MethodSpec) -> tuple[str, ...]:
+        """Hang a Method InstanceDeclaration on a type, with its argument list.
+
+        A Method declaration is created through ``AddNodes`` directly rather than through
+        asyncua's ``add_method``, because ``add_method`` requires a callback and a callback
+        can only run in the process that owns the server (``asyncua/common/manage_nodes.py``,
+        198: "This is only possible on server side!!"). Declaring the method - BrowseName,
+        ``InputArguments`` and ``OutputArguments`` as named ``Argument`` values, the record
+        Chapter 9 calls by - is chapter 16's job; binding a callback to an instance is
+        chapter 18's.
+
+        Returns:
+            Notes a reviewer should see: reuse, and the argument list as it was written.
+        """
+        node_id = self.node_id(None, fallback_for=f"{type_node.nodeid.Identifier}.{spec.name}")
+        existing = await _child_by_browse_name(type_node, spec.name)
+        notes: list[str] = []
+        if existing is not None:
+            method_node = existing
+            notes.append(
+                f"{spec.name}: the method declaration already existed at "
+                f"{format_node_id(method_node.nodeid)}"
+            )
+        else:
+            addnode = ua.AddNodesItem()
+            addnode.RequestedNewNodeId = node_id
+            addnode.BrowseName = ua.QualifiedName(spec.name, self._index)
+            addnode.NodeClass = ua.NodeClass.Method
+            addnode.ParentNodeId = type_node.nodeid
+            addnode.ReferenceTypeId = ua.NodeId(ua.ObjectIds.HasComponent, 0)
+            attributes = ua.MethodAttributes()
+            attributes.Description = ua.LocalizedText(spec.name)
+            attributes.WriteMask = 0
+            attributes.UserWriteMask = 0
+            # OPC 10000-3, 5.6.3: Executable and UserExecutable decide whether a Call
+            # reaches the callback; a declared method that is not executable is a promise
+            # no client can keep, so the declaration starts executable.
+            attributes.Executable = True
+            attributes.UserExecutable = True
+            addnode.NodeAttributes = attributes
+            try:
+                results = await self._session.add_nodes([addnode])
+                results[0].StatusCode.check()
+            except (UaStatusCodeError, UaError) as exc:
+                raise AddressSpaceError(
+                    f"the server refused to declare the method {spec.name} on "
+                    f"{format_node_id(type_node.nodeid)}: {exc}"
+                ) from exc
+            method_node = Node(self._session, results[0].AddedNodeId)
+            notes.append(f"declared method {spec.name}: {spec.signature()}")
+
+        if spec.inputs:
+            await self._author_argument_list(method_node, "InputArguments", spec.inputs)
+        if spec.outputs:
+            await self._author_argument_list(method_node, "OutputArguments", spec.outputs)
+        if spec.description:
+            await _write_description(method_node, spec.description)
+        await method_node.set_modelling_rule(mandatory=spec.rule is ModellingRule.MANDATORY)
+        return tuple(notes)
+
+    async def _author_argument_list(
+        self, method_node: Node, name: str, arguments: tuple[MethodArgumentSpec, ...]
+    ) -> None:
+        """Write one ``Argument`` array Property onto a Method node.
+
+        OPC 10000-3, 5.6.3 declares a method's arguments as the ``InputArguments`` and
+        ``OutputArguments`` Properties of the Method node, each an array of ``Argument``
+        with a ``Name``, a ``DataType`` and a ``ValueRank``. Chapter 9 called a method by
+        name because a server wrote those names; leaving them empty makes the method
+        positional-only, which is the author-side version of the same bug.
+        """
+        entries = [
+            ua.Argument(
+                Name=argument.name,
+                DataType=argument.data_type,
+                ValueRank=argument.rank.value_rank,
+            )
+            for argument in arguments
+        ]
+        try:
+            await method_node.add_property(
+                self.node_id(None, fallback_for=f"{method_node.nodeid.Identifier}.{name}"),
+                ua.QualifiedName(name, 0),
+                entries,
+                varianttype=ua.VariantType.ExtensionObject,
+                datatype=ua.ObjectIds.Argument,
+            )
+        except (UaStatusCodeError, UaError) as exc:
+            raise AddressSpaceError(
+                f"the server refused the {name} of {format_node_id(method_node.nodeid)}: {exc}"
+            ) from exc
 
     async def _retrofit_type_definition(
         self, declaration_node: Node, variable_type: VariableTypeReport
@@ -880,6 +1102,49 @@ class AddressSpaceAuthor:
                 f"{format_node_id(node_id)}: {exc}"
             ) from exc
         return created, False
+
+
+def _spec_deviations(spec: ObjectTypeSpec, report: TypeReport) -> tuple[str, ...]:
+    """Where the server's model differs from the spec that was just authored.
+
+    Asked only when the type was reused, because a reused type is the case where "authored
+    successfully" and "the server holds this model" are two different facts: an existing
+    declaration keeps the ``DataType`` it was created with (the reuse path never calls
+    ``add_variable`` again), and a node somebody added by hand stays where the spec does not
+    mention it. A commissioning tool re-run with an edited spec would otherwise report
+    ``reused=True`` and a green run against a server that did not change.
+    """
+    deviations: list[str] = []
+    declared = {declaration.name: declaration for declaration, _kind in spec.declarations}
+    for declaration in report.declarations:
+        if declaration.inherited_from is not None:
+            continue
+        if declaration.is_method:
+            if declaration.browse_name not in {method.name for method in spec.methods}:
+                deviations.append(
+                    f"{declaration.browse_name}: the server declares a method this spec "
+                    "does not declare"
+                )
+            continue
+        wanted = declared.get(declaration.browse_name)
+        if wanted is None:
+            deviations.append(
+                f"{declaration.browse_name}: the server declares a component this spec "
+                "does not declare"
+            )
+            continue
+        if declaration.data_type != wanted.data_type_text:
+            deviations.append(
+                f"{declaration.browse_name}: the server holds {declaration.data_type}, the "
+                f"spec now says {wanted.data_type_text} - an existing declaration keeps the "
+                "DataType it was created with, so this model needs the type deleted first"
+            )
+        if declaration.rule is not None and declaration.rule is not wanted.rule:
+            deviations.append(
+                f"{declaration.browse_name}: the server reports rule={declaration.rule.value}, "
+                f"the spec now says {wanted.rule.value}"
+            )
+    return tuple(deviations)
 
 
 def _with_reuse_flags(

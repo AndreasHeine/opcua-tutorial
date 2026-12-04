@@ -11,6 +11,8 @@ behaviour, you can confirm it here without writing a script first::
     uv run opcua-toolkit write --endpoint opc.tcp://127.0.0.1:48401 --set "ns=2;s=Setpoint=22.5"
     uv run opcua-toolkit call --endpoint opc.tcp://127.0.0.1:48401 --list-methods
     uv run opcua-toolkit subscribe --endpoint opc.tcp://127.0.0.1:48401 --duration 5
+    uv run opcua-toolkit types --endpoint opc.tcp://127.0.0.1:48401 --name PumpType
+    uv run opcua-toolkit types --endpoint opc.tcp://127.0.0.1:48401 --instance "ns=2;s=Pump_01"
     uv run opcua-toolkit config --file examples/gateway.yaml
     uv run opcua-toolkit config --file examples/gateway.yaml --check-server opc.tcp://127.0.0.1:48401
 
@@ -48,6 +50,7 @@ from opcua_toolkit.limits import OperationLimits
 from opcua_toolkit.methods import MethodCatalog, MethodInvoker
 from opcua_toolkit.nodeids import to_nodeid
 from opcua_toolkit.read import BulkReader
+from opcua_toolkit.server import AddressSpaceReader
 from opcua_toolkit.settings import (
     ClientSettings,
     RetryPolicy,
@@ -103,6 +106,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_write(subparsers, common)
     _add_call(subparsers, common)
     _add_subscribe(subparsers, common)
+    _add_types(subparsers, common)
     _add_config(subparsers)
     return parser
 
@@ -210,6 +214,38 @@ def _add_subscribe(
     )
     parser.add_argument(
         "--queue-size", type=int, default=10, help="notifications kept per monitored item"
+    )
+
+
+def _add_types(
+    subparsers: argparse._SubParsersAction[argparse.ArgumentParser], common: argparse.ArgumentParser
+) -> None:
+    """The Chapter 16 command: what a server's types promise, and whether instances keep it.
+
+    ``browse`` and ``inspect`` show children and attributes; this shows the *contract* -
+    the InstanceDeclarations a type carries, the rules on them, and the conformance verdict
+    an instance gets against its own type. The verdict is also the exit code, so a
+    deployment can check a commissioned address space from CI without a script.
+    """
+    parser = subparsers.add_parser(
+        "types", parents=[common], help="read type declarations and check instance conformance"
+    )
+    parser.add_argument("--name", help="ObjectType BrowseName to look up through the hierarchy")
+    parser.add_argument("--node", help="ObjectType NodeId to read")
+    parser.add_argument(
+        "--instance",
+        action="append",
+        default=[],
+        help="instance NodeId to check against its own type (repeatable)",
+    )
+    parser.add_argument("--coverage-start", default=None, help="subtree to count, default Objects")
+    parser.add_argument(
+        "--type-hierarchy",
+        action="store_true",
+        help="count the type hierarchy instead of the instance subtree",
+    )
+    parser.add_argument(
+        "--max-nodes", type=int, default=2_000, help="hard stop for a coverage walk"
     )
 
 
@@ -472,6 +508,58 @@ async def _subscribe(args: argparse.Namespace) -> int:
     return EXIT_OK if stats.errors == 0 else EXIT_ERROR
 
 
+async def _types(args: argparse.Namespace) -> int:
+    """Report what a server's types promise, and check instances against them.
+
+    Three questions, one command: the declarations a type carries (--name/--node), the
+    conformance of an instance (--instance), and how much of a subtree is typed at all
+    (coverage, which --type-hierarchy turns from the instance subtree to the type one).
+    A non-conformant instance is a failed command, not a row of data.
+    """
+    client = settings_from_args(args).create_client()
+    async with client:
+        reader = AddressSpaceReader(client)
+        if args.name or args.node:
+            if args.name and args.node:
+                raise OpcuaToolkitError("--name and --node ask for one type each; pick one")
+            report = (
+                await reader.find_type(args.name)
+                if args.name
+                else await reader.read_type(to_nodeid(args.node))
+            )
+            if args.json:
+                _emit(report.as_dict())
+            else:
+                print(report.summary_line())
+                for declaration in report.declarations:
+                    print(f"  {declaration.summary_line()}")
+                for variable_type in report.variable_types:
+                    print(f"  {variable_type.summary_line()}")
+        if args.instance:
+            instances = []
+            for node_text in args.instance:
+                instance = await reader.describe_instance(to_nodeid(node_text))
+                instances.append(instance)
+            if args.json:
+                _emit([instance.as_dict() for instance in instances])
+            else:
+                for instance in instances:
+                    print(instance.summary_line())
+                    for component in instance.components:
+                        print(f"  {component.summary_line()}")
+            if not all(instance.conforms_to_type for instance in instances):
+                return EXIT_ERROR
+        start = ua.ObjectIds.BaseObjectType if args.type_hierarchy else args.coverage_start
+        coverage = await reader.coverage(start, max_nodes=args.max_nodes)
+        if args.json:
+            _emit(coverage.as_dict())
+        else:
+            print(coverage.summary_line())
+            for row in coverage.usage:
+                print(f"  {row.summary_line()}")
+    return EXIT_OK
+
+
 async def _config(args: argparse.Namespace) -> int:
     """Resolve a configuration file, review it, and only then ask a server about it.
 
@@ -605,6 +693,7 @@ _COMMANDS: dict[str, CommandHandler] = {
     "write": _write,
     "call": _call,
     "subscribe": _subscribe,
+    "types": _types,
     "config": _config,
 }
 

@@ -80,6 +80,7 @@ _BASE_TYPE_IDS: frozenset[ua.NodeId] = BASE_TYPE_DEFINITION_IDS
 _VARIABLE_ATTRIBUTES: tuple[ua.AttributeIds, ...] = (
     ua.AttributeIds.DataType,
     ua.AttributeIds.ValueRank,
+    ua.AttributeIds.ArrayDimensions,
     ua.AttributeIds.AccessLevel,
     ua.AttributeIds.UserAccessLevel,
     ua.AttributeIds.MinimumSamplingInterval,
@@ -93,6 +94,7 @@ _VARIABLE_ATTRIBUTES: tuple[ua.AttributeIds, ...] = (
 _VARIABLE_TYPE_ATTRIBUTES: tuple[ua.AttributeIds, ...] = (
     ua.AttributeIds.DataType,
     ua.AttributeIds.ValueRank,
+    ua.AttributeIds.ArrayDimensions,
 )
 
 
@@ -239,6 +241,7 @@ class AddressSpaceReader:
             browse_name=str(browse_name.Name),
             data_type=data_type_name(data_type) if data_type is not None else "none",
             value_rank=_int_value(attributes.get(ua.AttributeIds.ValueRank), default=0),
+            array_dimensions=_dimensions_value(attributes.get(ua.AttributeIds.ArrayDimensions)),
             supertype_id=supertype_id if supertype_id is not None else BASE_VARIABLE_TYPE_ID,
             reused=True,
         )
@@ -335,8 +338,17 @@ class AddressSpaceReader:
                 or the instance has no ``HasTypeDefinition`` and none was supplied.
         """
         node = instance if isinstance(instance, Node) else self.node_for(instance)
-        browse_name = await node.read_browse_name()
-        own_type = await node.read_type_definition()
+        try:
+            browse_name = await node.read_browse_name()
+            own_type = await node.read_type_definition()
+        except UaError as exc:
+            # A node somebody deleted (Chapter 16's delete_declaration/delete_instance) is
+            # the drift this reader exists to report, and "BadNodeIdUnknown" is not a
+            # sentence a reviewer can act on - say which node is gone instead.
+            raise AddressSpaceError(
+                f"{format_node_id(node.nodeid)} is not in the server's address space "
+                f"({exc}): it was deleted or never existed"
+            ) from exc
         if expected_type is None:
             if own_type is None:
                 raise AddressSpaceError(
@@ -377,7 +389,10 @@ class AddressSpaceReader:
 
         Args:
             start: Where to start, usually ``Objects`` or a namespace's folder. ``None``
-                starts at the node this reader was given.
+                starts at the node this reader was given. A type-hierarchy start such as
+                ``BaseObjectType`` is also useful: the walk then follows ``HasSubtype`` and
+                counts the types themselves and the InstanceDeclarations hanging on them,
+                which is the number Part 6 compares against a companion specification.
             max_nodes: How many nodes to visit before stopping and saying so.
 
         Returns:
@@ -395,53 +410,8 @@ class AddressSpaceReader:
             if start is None
             else (start if isinstance(start, Node) else self.node_for(start))
         )
-        start_name = str((await node.read_browse_name()).Name)
-
-        seen: set[str] = {format_node_id(node.nodeid)}
-        queue: list[Node] = [node]
-        browsed = 0
-        variables = 0
-        untyped = 0
-        counts: Counter[tuple[str, bool]] = Counter()
-        type_ids: dict[tuple[str, bool], ua.NodeId | None] = {}
-        truncated = False
-
-        while queue:
-            if browsed >= max_nodes:
-                truncated = True
-                break
-            current = queue.pop(0)
-            browsed += 1
-            for description in await current.get_children_descriptions():
-                if description.NodeClass == ua.NodeClass.Variable:
-                    variables += 1
-                    key = _usage_bucket(description.TypeDefinition)
-                    counts[key] += 1
-                    type_ids.setdefault(key, description.TypeDefinition)
-                    if key[0] == "nothing (no HasTypeDefinition)":
-                        untyped += 1
-                if description.NodeClass in (ua.NodeClass.Object, ua.NodeClass.Variable):
-                    child = Node(current.session, description.NodeId)
-                    key_text = format_node_id(child.nodeid)
-                    if key_text not in seen:
-                        seen.add(key_text)
-                        queue.append(child)
-
-        usage = tuple(
-            TypeUsage(
-                type_id=type_ids.get(bucket), type_name=bucket[0], count=count, base_only=bucket[1]
-            )
-            for bucket, count in counts.most_common()
-        )
-        report = TypeCoverage(
-            start_name=start_name,
-            variables=variables,
-            untyped_variables=untyped,
-            usage=usage,
-            browsed_nodes=browsed,
-            truncated=truncated,
-        )
-        _logger.debug("type coverage of %s: %s", start_name, report.summary_line())
+        report = await _walk_coverage(node, max_nodes=max_nodes)
+        _logger.debug("type coverage of %s: %s", report.start_name, report.summary_line())
         return report
 
     async def _type_hierarchy(self, node: Node) -> tuple[tuple[Node, str], ...]:
@@ -478,6 +448,11 @@ class AddressSpaceReader:
         kind = _kind_of(description)
         rule = await _rule_of(child)
         type_definition = description.TypeDefinition or await child.read_type_definition()
+        if _is_null_node_id(type_definition):
+            # A Method node is created without a TypeDefinition, and asyncua's server answers
+            # the browse record's empty TypeDefinition as the null NodeId ns=0;i=0 - not None.
+            # Counting that as a type is how a reader reports a VariableType the server has no.
+            type_definition = None
         if description.NodeClass == ua.NodeClass.Variable:
             attributes = await _read_attributes(child, _VARIABLE_ATTRIBUTES)
             data_type = _node_id_value(attributes.get(ua.AttributeIds.DataType))
@@ -486,12 +461,16 @@ class AddressSpaceReader:
             sampling_raw = attributes.get(ua.AttributeIds.MinimumSamplingInterval)
             min_sampling = None if sampling_raw is None else _float_value(sampling_raw, default=0.0)
             initial_value = attributes.get(ua.AttributeIds.Value)
+            array_dimensions = _dimensions_value(
+                attributes.get(ua.AttributeIds.ArrayDimensions)
+            )
         else:
             data_type = None
             value_rank = 0
             access_mask = 0
             min_sampling = None
             initial_value = None
+            array_dimensions = None
         return DeclarationReport(
             browse_name=str(description.BrowseName.Name),
             kind=kind,
@@ -503,6 +482,7 @@ class AddressSpaceReader:
             access_mask=access_mask,
             min_sampling_interval=min_sampling,
             initial_value=initial_value,
+            array_dimensions=array_dimensions,
             specialised_type=_is_specialised(type_definition, kind),
             inherited_from=inherited_from,
         )
@@ -533,8 +513,129 @@ class AddressSpaceReader:
         )
 
 
+async def _walk_coverage(node: Node, *, max_nodes: int) -> TypeCoverage:
+    """Walk one subtree and count variables, types, methods and declarations.
+
+    Kept out of :meth:`AddressSpaceReader.coverage` on purpose: the walk is the part with
+    the counters, and the counters are the part a reviewer reads. Two node classes decide
+    everything - a child reached through ``HasSubtype`` is a type to visit, a child hanging
+    on a type is an InstanceDeclaration to count - and both are read off the browse result,
+    so the walk costs one browse per node and no attribute reads.
+    """
+    start_name = str((await node.read_browse_name()).Name)
+    seen: set[str] = {format_node_id(node.nodeid)}
+    queue: list[tuple[Node, bool]] = [(node, False)]
+    browsed = 0
+    variables = 0
+    object_types = 0
+    variable_types = 0
+    methods = 0
+    declarations = 0
+    counts: Counter[tuple[str, bool]] = Counter()
+    type_ids: dict[tuple[str, bool], ua.NodeId | None] = {}
+    truncated = False
+
+    start_class = await _node_class(node)
+    if start_class is ua.NodeClass.ObjectType:
+        object_types += 1
+    elif start_class is ua.NodeClass.VariableType:
+        variable_types += 1
+
+    while queue:
+        if browsed >= max_nodes:
+            truncated = True
+            break
+        current, is_type_node = queue.pop(0)
+        browsed += 1
+        for description in await current.get_children_descriptions():
+            node_class = description.NodeClass
+            if node_class == ua.NodeClass.Variable:
+                variables += 1
+                key = _usage_bucket(description.TypeDefinition)
+                counts[key] += 1
+                type_ids.setdefault(key, description.TypeDefinition)
+                if is_type_node:
+                    declarations += 1
+                _enqueue_coverage(seen, queue, current, description.NodeId, as_type=False)
+            elif node_class == ua.NodeClass.Method:
+                methods += 1
+                if is_type_node:
+                    declarations += 1
+            elif node_class in (ua.NodeClass.ObjectType, ua.NodeClass.VariableType):
+                # The type hierarchy is the other subtree worth counting: every
+                # declaration a server's model promises lives under a type, not under
+                # an instance, so "how much model does this server have" is a question
+                # answered here and never by the Objects folder.
+                if node_class is ua.NodeClass.ObjectType:
+                    object_types += 1
+                else:
+                    variable_types += 1
+                _enqueue_coverage(seen, queue, current, description.NodeId, as_type=True)
+            elif node_class == ua.NodeClass.Object:
+                if is_type_node:
+                    declarations += 1
+                _enqueue_coverage(seen, queue, current, description.NodeId, as_type=False)
+
+    usage = tuple(
+        TypeUsage(
+            type_id=type_ids.get(bucket), type_name=bucket[0], count=count, base_only=bucket[1]
+        )
+        for bucket, count in counts.most_common()
+    )
+    # "no HasTypeDefinition at all" is a bucket of the same table, so the count of
+    # untyped variables is read out of it rather than kept as a second tally that could
+    # disagree with the table it describes.
+    untyped = counts.get(_usage_bucket(None), 0)
+    return TypeCoverage(
+        start_name=start_name,
+        variables=variables,
+        untyped_variables=untyped,
+        usage=usage,
+        browsed_nodes=browsed,
+        truncated=truncated,
+        object_types=object_types,
+        variable_types=variable_types,
+        methods=methods,
+        declarations=declarations,
+    )
+
+
+def _enqueue_coverage(
+    seen: set[str],
+    queue: list[tuple[Node, bool]],
+    parent: Node,
+    child_id: ua.NodeId,
+    *,
+    as_type: bool,
+) -> None:
+    """Visit a child once, however many parents point at it."""
+    key_text = format_node_id(child_id)
+    if key_text in seen:
+        return
+    seen.add(key_text)
+    queue.append((Node(parent.session, child_id), as_type))
+
+
+def _is_null_node_id(node_id: ua.NodeId | None) -> bool:
+    """Whether a value is the null NodeId ``ns=0;i=0``, which means "no NodeId"."""
+    if node_id is None:
+        return True
+    return (
+        node_id.NamespaceIndex == 0
+        and isinstance(node_id.Identifier, int)
+        and node_id.Identifier == 0
+    )
+
+
 def _kind_of(description: ua.ReferenceDescription) -> ComponentKind:
-    """Component or property, from the reference the browse result came through."""
+    """Component, property or method, from the browse result's node class and reference.
+
+    OPC 10000-3, 6.2.1 names three kinds of InstanceDeclaration - Object, Variable and
+    Method - and a Method hangs on ``HasComponent`` like a component does, so the node
+    class decides and the reference only distinguishes property from component.
+    """
+    if description.NodeClass == ua.NodeClass.Method:
+        return ComponentKind.METHOD
     if description.ReferenceTypeId == ua.NodeId(ua.ObjectIds.HasProperty, 0):
         return ComponentKind.PROPERTY
     return ComponentKind.COMPONENT
@@ -550,9 +651,31 @@ def _usage_bucket(type_id: ua.NodeId | None) -> tuple[str, bool]:
 
 def _is_specialised(type_id: ua.NodeId | None, kind: ComponentKind) -> bool:
     """Whether a declaration is typed with something the author actually wrote."""
-    if type_id is None:
+    if type_id is None or kind.is_method:
         return False
     return bool(type_id != kind.default_type_definition)
+
+
+def _dimensions_value(raw: Any) -> tuple[int, ...] | None:
+    """``ArrayDimensions`` as a tuple of lengths, or ``None`` when the node has none.
+
+    The attribute is an Int32 array or absent; anything the server answers that is not a
+    list of positive integers is treated as absent rather than guessed at, because a wrong
+    dimension in a report is a wrong contract.
+    """
+    if raw is None:
+        return None
+    if isinstance(raw, (list, tuple)):
+        try:
+            dimensions = tuple(int(value) for value in raw)
+        except (TypeError, ValueError):
+            return None
+        return dimensions if dimensions else None
+    try:
+        value = int(raw)
+    except (TypeError, ValueError):
+        return None
+    return (value,) if value > 0 else None
 
 
 async def _supertype_id(node: Node) -> ua.NodeId | None:

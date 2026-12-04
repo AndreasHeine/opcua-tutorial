@@ -502,7 +502,9 @@ is a model a plant's own engineering client could author.
 
 | Method | What it does |
 | --- | --- |
-| `author_object_type(...)` | one type: its `VariableType` nodes first, then the type, then its declarations, then `HasModellingRule` on each |
+| `author_object_type(...)` | one type: its `VariableType` nodes first, then the type, then its Variable/Object/Method declarations, then `HasModellingRule` on each |
+| `delete_declaration(...)` | delete one declaration through `DeleteNodes`; instances already built keep their components, so a later type read exposes the drift |
+| `delete_instance(...)` | delete one instance through `DeleteNodes`, optionally recursively |
 | `author_model(...)` | a list of types, idempotently, returning one report per type with `reused` set when the node was already there |
 | `instantiate(...)` | one instance: mandatory parts always, optional parts when asked for, initial values validated first |
 | `instantiate_all(...)` | a list of instances under one parent, one report each |
@@ -553,6 +555,54 @@ be re-run. The author looks first, reuses what exists, and says so:
 server hands `UserRole.Admin` to the username `admin` and ignores the password. That is this
 tutorial's shortcut, and Chapter 25 replaces it with real user management; until then it is written
 in the open, in a comment, in the example that uses it.
+
+### Methods are declarations here; callbacks are Chapter 18
+
+`MethodSpec` describes a Method InstanceDeclaration: its BrowseName, ModellingRule, description,
+and the `InputArguments` / `OutputArguments` arrays of OPC UA `Argument` values. The author creates
+the Method node and its argument Properties through a client session. It intentionally does not
+attach a server callback: a callback belongs to the process that owns the server, and Chapter 18
+covers that separate responsibility.
+
+Method declarations count as InstanceDeclarations and are returned by `TypeReport.method_names`,
+but they are not part of the `values` contract checked by `InstanceReport`. A Method has no
+`DataType`, `ValueRank` or write access level; treating it as a Variable would produce a report with
+made-up attributes.
+
+### Reuse reports drift instead of pretending the edit took effect
+
+A repeated authoring run is idempotent: existing NodeIds are reused instead of failing with
+`BadNodeIdExists`. Reuse is not proof that a newly edited spec was applied. For example, an existing
+`Temperature` declaration keeps the `Double` DataType it was created with. A later request that says
+`Float` returns `TypeReport.reused=True`, fills `spec_deviations`, and sets `matches_spec=False`.
+Callers must inspect that verdict rather than treating `reused=True` as success.
+
+Deletion makes the same distinction observable. `delete_declaration` removes a declaration from a
+type, while instances that already exist keep their component nodes. The resulting split - the type
+has stopped promising the part, but old instances still expose it - is the intended review signal.
+`delete_instance` is the inverse operation and removes an instance plus references/children as
+requested.
+
+### Coverage can walk instances or the type hierarchy
+
+The ordinary `coverage()` walk measures Variables from `Objects`. Starting from
+`BaseObjectType`, it instead follows `HasSubtype` and counts ObjectTypes, VariableTypes, Methods and
+InstanceDeclarations as well as Variables. This is the model-size view used by Part 6, rather than
+a count of which process happened to hold the nodes.
+
+The CLI exposes both views:
+
+```console
+uv run opcua-toolkit types --endpoint opc.tcp://127.0.0.1:48401 --name PumpType
+uv run opcua-toolkit types --endpoint opc.tcp://127.0.0.1:48401 --type-hierarchy
+uv run opcua-toolkit types --endpoint opc.tcp://127.0.0.1:48401 --instance 'ns=2;s=Pump_01'
+```
+
+The instance command exits non-zero if the instance does not conform to the type named by its own
+`HasTypeDefinition`. This makes the same check useful from a shell or CI job and from a second OPC
+UA client. `--authored-model-mandatory-only` omits optional authored parts, which is a convenient
+conformance case: a missing optional component is allowed, while a missing mandatory component is
+not.
 
 ### The demo server's authored model is opt-in, and off by default
 

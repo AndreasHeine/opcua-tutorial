@@ -151,6 +151,12 @@ class DemoServerConfig:
     monitored_item_queue_cap: int = 100
     max_subscriptions: int = 20
     authored_model: bool = False
+    # ``False`` instantiates each authored pump from its mandatory declarations only,
+    # which is how a reviewer reproduces Chapter 16's conformance verdict from the server
+    # alone: an instance that is typed correctly but missing its optional parts is
+    # conformant, and an instance whose type promises a mandatory part it does not have
+    # is not.
+    authored_model_include_optional: bool = True
 
     @property
     def endpoint(self) -> str:
@@ -546,7 +552,44 @@ class DemoServer:
         self._author = author
         for type_report in await author.author_model(AUTHORED_TYPES):
             self._authored_types[type_report.browse_name] = type_report
-        for instance_report in await author.instantiate_all(AUTHORED_INSTANCES, parent=folder):
+        instances = AUTHORED_INSTANCES
+        if not self._config.authored_model_include_optional:
+            # Mandatory names include inherited ones: PumpType inherits MachineType's
+            # Temperature, Running and AssetTag, so a value for them is legal even though
+            # PumpType itself does not declare them.
+            mandatory_by_type: dict[str, set[str]] = {}
+            for type_spec in AUTHORED_TYPES:
+                names = {
+                    declaration.name
+                    for declaration, _kind in type_spec.declarations
+                    if declaration.rule is ModellingRule.MANDATORY
+                }
+                supertype = type_spec.supertype
+                while supertype is not None and supertype in mandatory_by_type:
+                    names |= mandatory_by_type[supertype]
+                    supertype = next(
+                        (
+                            spec.supertype
+                            for spec in AUTHORED_TYPES
+                            if spec.name == supertype
+                        ),
+                        None,
+                    )
+                mandatory_by_type[type_spec.name] = names
+            instances = tuple(
+                spec.model_copy(
+                    update={
+                        "include_optional": False,
+                        "values": {
+                            name: value
+                            for name, value in spec.values.items()
+                            if name in mandatory_by_type.get(spec.type_name, ())
+                        },
+                    }
+                )
+                for spec in instances
+            )
+        for instance_report in await author.instantiate_all(instances, parent=folder):
             self._authored_instances[instance_report.browse_name] = instance_report
 
     async def _add_methods(self, line: Node, index: int) -> None:
@@ -1080,6 +1123,14 @@ def build_argument_parser() -> argparse.ArgumentParser:
             "(MachineType, PumpType and two pumps) - see Chapter 16"
         ),
     )
+    parser.add_argument(
+        "--authored-model-mandatory-only",
+        action="store_true",
+        help=(
+            "with --authored-model, instantiate the pumps without their optional parts "
+            "so a conformance check has something to report - see Chapter 16"
+        ),
+    )
     parser.add_argument("--log-level", default="INFO", help="DEBUG, INFO, WARNING or ERROR")
     parser.add_argument("--json-logs", action="store_true", help="emit JSON log lines")
     return parser
@@ -1103,6 +1154,7 @@ def config_from_args(args: argparse.Namespace) -> DemoServerConfig:
         historize=args.historize,
         history_path=args.history_path,
         authored_model=args.authored_model,
+        authored_model_include_optional=not args.authored_model_mandatory_only,
     )
 
 

@@ -35,6 +35,8 @@ from opcua_toolkit import (
     InstanceComponent,
     InstanceReport,
     InstanceSpec,
+    MethodArgumentSpec,
+    MethodSpec,
     ModellingRule,
     NamespaceExplorer,
     ObjectTypeSpec,
@@ -623,3 +625,213 @@ async def test_coverage_says_how_much_of_the_model_is_typed_as_nothing(
     objects = await reader.coverage()
     assert objects.variables >= coverage.variables
     assert objects.browsed_nodes >= coverage.browsed_nodes
+
+
+async def test_the_type_hierarchy_counts_the_model_the_server_actually_has(
+    authored_server: DemoServer, model_client
+) -> None:
+    """A model's declarations live under its types, so a type walk is where they are counted."""
+    reader = AddressSpaceReader(model_client)
+    hierarchy = await reader.coverage(ua.ObjectIds.BaseObjectType, max_nodes=3_000)
+    assert hierarchy.object_types >= 2
+    assert hierarchy.declarations >= 10
+    assert hierarchy.declares_anything
+    assert "declarations on the types" in hierarchy.summary_line()
+
+
+# ---------------------------------------------------------------------- rules and methods
+
+
+async def test_a_subtype_may_not_weaken_a_mandatory_declaration_of_its_supertype(
+    authored_server: DemoServer, admin_client, model_client
+) -> None:
+    """OPC 10000-3, 6.4.4.2 Table 21: a subtype tightens a rule, never loosens it.
+
+    ``MachineType.Temperature`` is Mandatory, so a pump typed with an optional temperature
+    would make every client that read the supertype wrong about every pump - silently,
+    because the address space still browses fine. The refusal happens before AddNodes.
+    """
+    author = AddressSpaceAuthor(admin_client, namespace_index=authored_server.namespace_index)
+    with pytest.raises(AddressSpaceError, match="never to loosen it") as caught:
+        await author.author_object_type(
+            ObjectTypeSpec(
+                name="QuietPumpType",
+                supertype="MachineType",
+                components=(
+                    ComponentSpec(
+                        name="Temperature",
+                        data_type="Double",
+                        rule=ModellingRule.OPTIONAL,
+                    ),
+                ),
+            )
+        )
+    assert "MachineType.Temperature is mandatory" in str(caught.value)
+    folder_id = authored_server.authored_folder_id
+    assert folder_id is not None
+    assert sorted(await folder_child_names(model_client, folder_id)) == ["Pump_01", "Pump_02"]
+
+
+async def test_a_subtype_may_tighten_an_optional_declaration(
+    authored_server: DemoServer, admin_client
+) -> None:
+    """The allowed direction of Table 21: Optional above becomes Mandatory below."""
+    author = AddressSpaceAuthor(admin_client, namespace_index=authored_server.namespace_index)
+    report = await author.author_object_type(
+        ObjectTypeSpec(
+            name="SensorPumpType",
+            supertype="PumpType",
+            components=(
+                ComponentSpec(name="Vibration", data_type="Float", rule=ModellingRule.MANDATORY),
+            ),
+        )
+    )
+    inherited = report.declaration("Vibration")
+    assert inherited is not None
+    assert inherited.rule is ModellingRule.MANDATORY
+    assert inherited.inherited_from is None
+
+
+async def test_a_method_declaration_round_trips_through_the_address_space(
+    authored_server: DemoServer, admin_client, model_client
+) -> None:
+    """A Method is the third kind of InstanceDeclaration (OPC 10000-3, 6.2.1), and its argument
+    names are the record Chapter 9 calls by - so a client must find them by browsing."""
+    author = AddressSpaceAuthor(admin_client, namespace_index=authored_server.namespace_index)
+    report = await author.author_object_type(
+        ObjectTypeSpec(
+            name="ValveType",
+            components=(
+                ComponentSpec(name="Openness", data_type="Int32", initial=0),
+            ),
+            methods=(
+                MethodSpec(
+                    name="Open",
+                    inputs=(MethodArgumentSpec(name="percent", data_type="Int32"),),
+                    outputs=(MethodArgumentSpec(name="opened", data_type="Boolean"),),
+                    description="Open the valve to a percentage",
+                ),
+                MethodSpec(name="Close", rule=ModellingRule.OPTIONAL),
+            ),
+        )
+    )
+    assert report.method_names == ("Open", "Close")
+    assert any("declared method Open" in note for note in report.notes)
+
+    read_back = await AddressSpaceReader(model_client).read_type(report.node_id)
+    assert read_back.method_names == ("Open", "Close")
+    open_method = read_back.declaration("Open")
+    assert open_method is not None
+    assert open_method.is_method
+    assert open_method.rule is ModellingRule.MANDATORY
+    assert "Open: method rule=mandatory" in open_method.summary_line()
+
+    method_node = admin_client.get_node(open_method.node_id)
+    arguments = await method_node.get_children(refs=ua.ObjectIds.HasProperty)
+    names = [await child.read_browse_name() for child in arguments]
+    assert {browse_name.Name for browse_name in names} == {"InputArguments", "OutputArguments"}
+    input_arguments = await method_node.get_child("InputArguments")
+    arguments_value = await input_arguments.read_value()
+    assert len(arguments_value) == 1
+    assert arguments_value[0].Name == "percent"
+
+
+async def test_a_re_run_with_an_edited_spec_reports_the_deviation_not_a_clean_run(
+    authored_server: DemoServer, admin_client
+) -> None:
+    """Reusing a type is not the same as the server holding the spec that was just authored.
+
+    An existing declaration keeps the ``DataType`` it was created with, so a commissioning
+    tool re-run with ``Temperature`` changed from ``Double`` to ``Float`` must see the
+    mismatch, not ``reused=True`` and a green exit.
+    """
+    author = authored_server.author
+    assert author is not None
+    edited = tuple(
+        spec
+        if spec.name != "MachineType"
+        else ObjectTypeSpec(
+            name="MachineType",
+            abstract=True,
+            components=(
+                ComponentSpec(name="Temperature", data_type="Float", rule=ModellingRule.MANDATORY),
+                ComponentSpec(name="Running", data_type="Boolean", rule=ModellingRule.MANDATORY),
+            ),
+            properties=(
+                ComponentSpec(
+                    name="AssetTag",
+                    data_type="String",
+                    rule=ModellingRule.MANDATORY,
+                ),
+            ),
+        )
+        for spec in AUTHORED_TYPES
+    )
+    reports = await author.author_model(edited)
+    machine = next(report for report in reports if report.browse_name == "MachineType")
+    assert machine.reused
+    assert not machine.matches_spec
+    assert any("server holds Double" in deviation for deviation in machine.spec_deviations)
+
+
+async def test_the_author_deletes_a_declaration_and_the_next_read_sees_drift(
+    authored_server: DemoServer, admin_client, model_client
+) -> None:
+    """Detection belongs to the reader; fixing belongs to the author, through DeleteNodes."""
+    author = authored_server.author
+    assert author is not None
+    note = await author.delete_declaration("PumpType", "MaintenanceNote")
+    assert "deleted the declaration MaintenanceNote" in note
+
+    pump_type_id = node_id("PumpType", authored_server)
+    read_back = await AddressSpaceReader(model_client).read_type(pump_type_id)
+    assert "MaintenanceNote" not in read_back.declared_names
+
+    pump = await AddressSpaceReader(model_client).describe_instance(
+        node_id("Pump_01", authored_server)
+    )
+    assert pump.conforms_to_type
+    assert pump.component("MaintenanceNote") is not None
+    assert "instances already built keep the component" in note
+
+
+async def test_the_author_deletes_an_instance_without_leaving_it_browsable(
+    authored_server: DemoServer, admin_client, model_client
+) -> None:
+    """DeleteNodes with DeleteReferences removes the instance and its components together."""
+    author = authored_server.author
+    assert author is not None
+    note = await author.delete_instance(node_id("Pump_02", authored_server), recursive=True)
+    assert "through DeleteNodes recursively" in note
+    assert sorted(await folder_child_names(model_client, authored_server.authored_folder_id)) == [
+        "Pump_01"
+    ]
+    with pytest.raises(AddressSpaceError, match="not in the server's address space"):
+        await AddressSpaceReader(model_client).describe_instance(
+            node_id("Pump_02", authored_server)
+        )
+
+
+async def test_mandatory_only_instances_are_conformant_without_their_optional_parts() -> None:
+    """Chapter 16's conformance verdict reproducible from the server alone: optional parts
+    missing are allowed (6.4.4.4.2), mandatory parts missing are not."""
+    server = DemoServer(
+        DemoServerConfig(
+            port=0,
+            simulate=False,
+            authored_model=True,
+            authored_model_include_optional=False,
+        )
+    )
+    await server.start()
+    try:
+        settings = ClientSettings(endpoint_url=server.endpoint)
+        async with settings.create_client() as client:
+            reader = AddressSpaceReader(client)
+            for name in ("Pump_01", "Pump_02"):
+                report = await reader.describe_instance(node_id(name, server))
+                assert report.conforms_to_type, report.summary_line()
+                assert sorted(report.component_names) == sorted(PUMP_MANDATORY_PARTS)
+                assert sorted(report.optional_absent) == sorted(PUMP_OPTIONAL_PARTS)
+    finally:
+        await server.stop()
