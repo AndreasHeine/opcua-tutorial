@@ -93,6 +93,7 @@ from opcua_toolkit.errors import (
 )
 from opcua_toolkit.events import DemoEventSource, EventRecord, EventSubscriber
 from opcua_toolkit.health import ServerHealth, ServiceLevelBand, classify_service_level
+from opcua_toolkit.history import HistoryReader, HistorySample, SampleHistory
 from opcua_toolkit.inspector import AccessRights, NodeDescriptor, NodeInspector
 from opcua_toolkit.limits import OperationLimits, chunked
 from opcua_toolkit.methods import (
@@ -217,6 +218,8 @@ __all__ = [
     "EventRecord",
     "EventSubscriber",
     "FindingSeverity",
+    "HistoryReader",
+    "HistorySample",
     "InstanceComponent",
     "InstanceReport",
     "InstanceSpec",
@@ -254,6 +257,7 @@ __all__ = [
     "RetryPolicy",
     "RuntimeNodeManager",
     "RuntimeNodeSpec",
+    "SampleHistory",
     "SecurityConfigurationError",
     "SecuritySettings",
     "ServerHealth",

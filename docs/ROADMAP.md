@@ -72,7 +72,7 @@ Building blocks: `discovery` (Chapter 13), `config` (Chapter 14), `buffer` and `
 | 17 | Data quality and timestamps | StatusCode, SourceTimestamp and ServerTimestamp are the data; a value without them is an assumption | built: `examples/ch17_data_quality.py` |
 | 18 | Methods and node management | Server-side behaviour, and the difference between a node that exists and one a client may add | built: `examples/ch18_methods_and_node_management.py` |
 | 19 | Events | A monitored item on an event source is a different service path than a data change, with its own filter and select clause | built: `examples/ch19_events.py` |
-| 20 | History | What historization on the server gives you, what it does not, and how to build a historian of your own | planned |
+| 20 | History | What historization on the server gives you, what it does not, and how to build a historian of your own | built: `examples/ch20_history.py` |
 
 Building blocks: `server` (`model`, `reader`, `authoring`) (Chapter 16).
 
