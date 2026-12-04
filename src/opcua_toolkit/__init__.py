@@ -205,6 +205,13 @@ from opcua_toolkit.subscriptions import (
     SubscriptionRevision,
     SubscriptionStats,
 )
+from opcua_toolkit.testing import (
+    FaultKind,
+    FaultSequence,
+    FaultSpec,
+    TestEvidence,
+    inject_fault,
+)
 from opcua_toolkit.values import (
     as_node_class,
     as_qualified_name,
@@ -273,6 +280,9 @@ __all__ = [
     "EndpointNotFoundError",
     "EventRecord",
     "EventSubscriber",
+    "FaultKind",
+    "FaultSequence",
+    "FaultSpec",
     "FindingSeverity",
     "HistoryReader",
     "HistorySample",
@@ -345,6 +355,7 @@ __all__ = [
     "SubscriptionStats",
     "SupervisionSettings",
     "TagSettings",
+    "TestEvidence",
     "TrustDecision",
     "TypeCoverage",
     "TypeReport",
@@ -376,6 +387,7 @@ __all__ = [
     "format_node_id",
     "format_number",
     "format_seconds",
+    "inject_fault",
     "load_config",
     "log_with",
     "make_variant",

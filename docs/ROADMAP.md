@@ -103,7 +103,7 @@ Building blocks: `server` (`model`, `reader`, `authoring`) (Chapter 16).
 | Chapter | Title | The one thing to understand |
 | --- | --- | --- |
 | 28 | Logging and diagnostics | A log line is an interface: what a gateway has to say about limits, revisions, refusals and silence | built: `examples/ch28_logging_diagnostics.py` |
-| 29 | Testing | Unit tests for decisions, integration tests against a real server, and fault injection for the cases a demo cannot produce |
+| 29 | Testing | Unit tests for decisions, integration tests against a real server, and fault injection for the cases a demo cannot produce | built: `examples/ch29_testing_fault_injection.py` |
 | 30 | Interfaces out | REST, messaging and health endpoints: exposing an OPC UA client without turning it into a web server |
 | 31 | Architecture | The shape of an edge gateway: components, lifetimes, restarts, configuration and what a deployment must survive |
 
