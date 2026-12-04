@@ -53,6 +53,12 @@ from opcua_toolkit.buffer import (
     buffering_handler,
     offer_many,
 )
+from opcua_toolkit.certificates import (
+    CertificateIdentity,
+    TrustDecision,
+    read_certificate,
+    verify_endpoint_certificate,
+)
 from opcua_toolkit.companion import (
     DeclarationOverlap,
     ModelOverlapReport,
@@ -215,6 +221,7 @@ __all__ = [
     "BulkReader",
     "BulkWriter",
     "CallResult",
+    "CertificateIdentity",
     "ClientSettings",
     "CompanionModel",
     "CompanionProfileReport",
@@ -311,6 +318,7 @@ __all__ = [
     "SubscriptionStats",
     "SupervisionSettings",
     "TagSettings",
+    "TrustDecision",
     "TypeCoverage",
     "TypeReport",
     "TypeUsage",
@@ -345,8 +353,10 @@ __all__ = [
     "log_with",
     "make_variant",
     "offer_many",
+    "read_certificate",
     "resolve_data_type",
     "select_model",
     "type_definition_name",
     "unwrap",
+    "verify_endpoint_certificate",
 ]

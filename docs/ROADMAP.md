@@ -94,7 +94,7 @@ Building blocks: `server` (`model`, `reader`, `authoring`) (Chapter 16).
 
 | Chapter | Title | The one thing to understand |
 | --- | --- | --- |
-| 25 | Policies, certificates and trust | Security is a negotiation with material attached: policy, mode, certificate, and the application URI that has to match |
+| 25 | Policies, certificates and trust | Security is a negotiation with material attached: policy, mode, certificate, and the application URI that has to match | built: `examples/ch25_security_certificates.py` |
 | 26 | Users, roles and permissions | Authentication and authorisation are separate services, and `AccessLevel` is neither of them |
 | 27 | Deployment | Ports, containers, announced addresses, reverse proxies and firewalls - what has to be true on the network for a client to connect |
 
