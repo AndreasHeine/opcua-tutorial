@@ -286,6 +286,18 @@ class DemoServer:
         """``{browse name: NodeId}`` for every demo method."""
         return dict(self._method_names)
 
+    def method_id(self, name: str) -> ua.NodeId:
+        """Resolve one demo Method by its BrowseName."""
+        try:
+            return self._method_names[name]
+        except KeyError as exc:
+            raise KeyError(f"unknown demo method {name!r}") from exc
+
+    @property
+    def server_instance(self) -> Server:
+        """The in-process server, for Chapter 18's server-side examples only."""
+        return self._require_server()
+
     @property
     def authored_types(self) -> dict[str, TypeReport]:
         """``{BrowseName: TypeReport}`` for the ObjectTypes this server authored.
