@@ -35,8 +35,11 @@ async def run() -> None:
                 "Pump companion",
                 (
                     CompanionRequirement(
-                        "PumpType", "Pressure", RequirementLevel.MANDATORY,
-                        ComponentKind.COMPONENT, "Double",
+                        "PumpType",
+                        "Pressure",
+                        RequirementLevel.MANDATORY,
+                        ComponentKind.COMPONENT,
+                        "Double",
                     ),
                 ),
                 (pump,),
@@ -45,15 +48,20 @@ async def run() -> None:
                 "Machine vendor fallback",
                 (
                     CompanionRequirement(
-                        "MachineType", "Temperature", RequirementLevel.MANDATORY,
-                        ComponentKind.COMPONENT, "Double",
+                        "MachineType",
+                        "Temperature",
+                        RequirementLevel.MANDATORY,
+                        ComponentKind.COMPONENT,
+                        "Double",
                     ),
                 ),
                 (machine,),
             )
             choice = select_model(
-                (ModelCandidate("Pump companion", companion),
-                 ModelCandidate("Machine fallback", vendor, vendor_extension=True)),
+                (
+                    ModelCandidate("Pump companion", companion),
+                    ModelCandidate("Machine fallback", vendor, vendor_extension=True),
+                ),
                 (analyze_type_overlap(machine, pump),),
             )
             heading("1. Priority, conformance and overlap are separate decisions")

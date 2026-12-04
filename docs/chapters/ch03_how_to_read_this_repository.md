@@ -111,6 +111,21 @@ same thing in `src/opcua_toolkit/resilience.py`, `examples/ch12_supervision.py`,
 | 14 | `config` | `ch14_configuration.py`, `gateway.yaml` | `test_config.py` | `test_config_review.py` |
 | 15 | `buffer`, `spool` | `ch15_buffering.py` | `test_buffer_model.py`, `test_spool_model.py` | `test_buffering.py` |
 | 16 | `server/` (`model`, `reader`, `authoring`) | `ch16_authored_address_space.py` | `test_address_space_model.py` | `test_address_space.py`, `test_browse.py`, `test_cli.py` |
+| 17 | `quality` | `ch17_data_quality.py` | `test_quality.py` | `test_quality.py` |
+| 18 | `server_runtime` | `ch18_methods_and_node_management.py` | `test_server_runtime.py` | `test_server_runtime.py` |
+| 19 | `events` | `ch19_events.py` | `test_events.py` | `test_events.py` |
+| 20 | `history` | `ch20_history.py` | `test_history.py` | `test_history.py` |
+| 21 | `companion` | `ch21_model_inheritance.py` | `test_companion.py` | `test_companion.py` |
+| 22 | `companion_profile` | `ch22_reading_companion_spec.py` | `test_companion_profile.py` | `test_companion_profile.py` |
+| 23 | `companion_authoring` | `ch23_applying_companion_spec.py` | `test_companion_authoring.py` | `test_companion_authoring.py` |
+| 24 | `model_selection` | `ch24_multiple_models.py` | `test_model_selection.py` | `test_model_selection.py` |
+| 25 | `certificates` | `ch25_security_certificates.py` | `test_certificates.py` | `test_certificates.py` |
+| 26 | `authorization` | `ch26_users_roles_permissions.py` | `test_authorization.py` | `test_authorization.py` |
+| 27 | `deployment` | `ch27_deployment.py` | `test_deployment.py` | `test_deployment.py` |
+| 28 | `diagnostics` | `ch28_logging_diagnostics.py` | `test_diagnostics.py` | shared logging checks |
+| 29 | `testing` | `ch29_testing_fault_injection.py` | `test_testing.py` | `test_testing.py` |
+| 30 | `interfaces` | `ch30_interfaces_out.py` | `test_interfaces.py` | - |
+| 31 | `gateway` | `ch31_architecture.py` | `test_gateway.py` | `test_gateway.py` |
 
 ### The example harness
 

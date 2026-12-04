@@ -27,8 +27,10 @@ it only permits the application owner to accept the operational risk.
 
 ```python
 selection = select_model(
-    (ModelCandidate("companion", companion_report),
-     ModelCandidate("vendor", vendor_report, vendor_extension=True)),
+    (
+        ModelCandidate("companion", companion_report),
+        ModelCandidate("vendor", vendor_report, vendor_extension=True),
+    ),
     overlap_reports,
 )
 ```

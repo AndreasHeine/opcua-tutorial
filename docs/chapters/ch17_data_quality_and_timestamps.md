@@ -31,9 +31,7 @@ it is stale. Without a policy it remains “unknown”, because the toolkit does
 ```python
 from opcua_toolkit import QualityReader
 
-samples = await QualityReader(client).read(
-    ["ns=2;s=Temperature"], stale_after_seconds=30
-)
+samples = await QualityReader(client).read(["ns=2;s=Temperature"], stale_after_seconds=30)
 if samples[0].usable and not samples[0].stale:
     publish(samples[0].value)
 ```

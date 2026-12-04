@@ -59,9 +59,7 @@ def select_model(
         )
     conflict_rows = [report for report in overlaps if not report.compatible]
     if conflict_rows and refuse_conflicts:
-        names = ", ".join(
-            f"{report.left_type}/{report.right_type}" for report in conflict_rows
-        )
+        names = ", ".join(f"{report.left_type}/{report.right_type}" for report in conflict_rows)
         return ModelSelection(
             SelectionOutcome.REFUSED,
             None,

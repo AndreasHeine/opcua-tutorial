@@ -58,9 +58,7 @@ def build_companion_model(
     return CompanionModel(profile, types, sources)
 
 
-def _type_from_requirements(
-    name: str, requirements: list[CompanionRequirement]
-) -> ObjectTypeSpec:
+def _type_from_requirements(name: str, requirements: list[CompanionRequirement]) -> ObjectTypeSpec:
     components: list[ComponentSpec] = []
     properties: list[ComponentSpec] = []
     for requirement in requirements:

@@ -117,9 +117,7 @@ class QualityReader:
         samples: list[QualitySample] = []
         for node_ref in nodes:
             node_id = to_nodeid(node_ref)
-            value = await self._client.get_node(node_id).read_data_value(
-                raise_on_bad_status=False
-            )
+            value = await self._client.get_node(node_id).read_data_value(raise_on_bad_status=False)
             samples.append(
                 QualitySample(
                     node_id=node_id,

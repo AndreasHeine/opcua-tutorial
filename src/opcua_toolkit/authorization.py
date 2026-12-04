@@ -80,11 +80,7 @@ class RoleAuthorizer:
                 allowed=False,
                 reason=f"unknown role(s): {', '.join(unknown)}",
             )
-        grants = [
-            role
-            for role in identity.roles
-            if capability in self._roles[role].capabilities
-        ]
+        grants = [role for role in identity.roles if capability in self._roles[role].capabilities]
         if grants:
             return AuthorizationDecision(
                 identity=identity.name,

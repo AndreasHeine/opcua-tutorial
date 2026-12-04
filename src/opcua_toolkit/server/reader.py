@@ -461,9 +461,7 @@ class AddressSpaceReader:
             sampling_raw = attributes.get(ua.AttributeIds.MinimumSamplingInterval)
             min_sampling = None if sampling_raw is None else _float_value(sampling_raw, default=0.0)
             initial_value = attributes.get(ua.AttributeIds.Value)
-            array_dimensions = _dimensions_value(
-                attributes.get(ua.AttributeIds.ArrayDimensions)
-            )
+            array_dimensions = _dimensions_value(attributes.get(ua.AttributeIds.ArrayDimensions))
         else:
             data_type = None
             value_rank = 0

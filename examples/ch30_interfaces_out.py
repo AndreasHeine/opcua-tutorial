@@ -32,9 +32,7 @@ def main() -> None:
     bullet(json.dumps(health.as_dict(), sort_keys=True))
 
     now = datetime.now(UTC)
-    sample = QualitySample(
-        ua.NodeId("Temperature", 2), 61.5, ua.StatusCode(), now, now, now
-    )
+    sample = QualitySample(ua.NodeId("Temperature", 2), 61.5, ua.StatusCode(), now, now, now)
     gate = OutboundGate(capacity=100)
     gate.offer(OutboundMessage.from_sample(sample))
     heading("2. A transport batch carries quality and an idempotency key")

@@ -9,6 +9,7 @@ from urllib.parse import urlsplit
 
 MAX_TCP_PORT = 65535
 
+
 class DeploymentSeverity(StrEnum):
     """Review severity for a deployability issue."""
 
@@ -74,9 +75,7 @@ def review_deployment(
     except ValueError:
         port = None
         findings.append(
-            DeploymentFinding(
-                DeploymentSeverity.ERROR, "advertised port is not a valid TCP port"
-            )
+            DeploymentFinding(DeploymentSeverity.ERROR, "advertised port is not a valid TCP port")
         )
     if parsed.scheme != "opc.tcp":
         findings.append(

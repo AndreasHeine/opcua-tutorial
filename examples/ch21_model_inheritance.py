@@ -18,9 +18,7 @@ from opcua_toolkit import (
 
 async def run() -> None:
     """Read two live types and print their declaration overlap."""
-    server = DemoServer(
-        DemoServerConfig(port=0, simulate=False, authored_model=True)
-    )
+    server = DemoServer(DemoServerConfig(port=0, simulate=False, authored_model=True))
     await server.start()
     try:
         async with ClientSettings(endpoint_url=server.endpoint).create_client() as client:

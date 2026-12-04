@@ -19,9 +19,7 @@ async def test_anonymous_can_read_a_node_but_cannot_manage_nodes(demo_server, cl
 
 
 async def test_admin_identity_can_manage_nodes(demo_server) -> None:
-    settings = ClientSettings(
-        endpoint_url=demo_server.endpoint, username="admin", password="admin"
-    )
+    settings = ClientSettings(endpoint_url=demo_server.endpoint, username="admin", password="admin")
     async with settings.create_client() as client:
         report = await AddressSpaceAuthor(client, namespace_index=2).author_object_type(
             ObjectTypeSpec(

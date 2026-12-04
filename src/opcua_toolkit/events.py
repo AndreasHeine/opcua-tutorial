@@ -82,9 +82,7 @@ class EventSubscriber:
                 raise TimeoutError("no EventNotification arrived within 5 seconds")
             return EventRecord(
                 event_type_id=notification.event.EventType,
-                fields=tuple(
-                    field.Value for field in (notification.event.event_fields or ())
-                ),
+                fields=tuple(field.Value for field in (notification.event.event_fields or ())),
                 names=names,
                 received_at=getattr(notification.event, "Time", datetime.now(UTC)),
             )
@@ -127,7 +125,6 @@ class DemoEventSource:
         event.Severity = severity
         event.Line = line
         await self._generator.trigger()
-
 
 
 def _json_value(value: Any) -> Any:

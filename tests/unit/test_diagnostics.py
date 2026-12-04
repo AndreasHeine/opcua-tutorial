@@ -23,9 +23,7 @@ def test_nested_secrets_are_redacted_without_mutation() -> None:
 
 
 def test_json_formatter_redacts_extra_fields_and_stays_one_line() -> None:
-    record = logging.LogRecord(
-        "chapter28", logging.INFO, __file__, 1, "connected", (), None
-    )
+    record = logging.LogRecord("chapter28", logging.INFO, __file__, 1, "connected", (), None)
     record.extra_fields = {"username": "reader", "password": "secret"}
     payload = json.loads(JsonFormatter().format(record))
     assert payload["message"] == "connected"
@@ -36,9 +34,11 @@ def test_json_formatter_redacts_extra_fields_and_stays_one_line() -> None:
 def test_log_with_keeps_model_fields_and_inline_overrides() -> None:
     logger = logging.Logger("chapter28")
     captured: list[logging.LogRecord] = []
+
     class Handler(logging.Handler):
         def emit(self, record: logging.LogRecord) -> None:
             captured.append(record)
+
     logger.addHandler(Handler())
     log_with(logger, logging.WARNING, "degraded", fields={"status": 100}, reason="old")
     assert captured[0].__dict__["extra_fields"] == {"status": 100, "reason": "old"}

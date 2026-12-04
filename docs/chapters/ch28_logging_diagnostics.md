@@ -29,11 +29,16 @@ exception strings before sending logs off-host. Structural redaction covers fiel
 controls without mutating the original model/config object.
 
 ```python
-log_with(logger, logging.INFO, "endpoint selected", fields={
-    "endpoint": endpoint_url,
-    "security_policy": policy,
-    "password": configured_password,
-})
+log_with(
+    logger,
+    logging.INFO,
+    "endpoint selected",
+    fields={
+        "endpoint": endpoint_url,
+        "security_policy": policy,
+        "password": configured_password,
+    },
+)
 ```
 
 ## 3. Run and verify

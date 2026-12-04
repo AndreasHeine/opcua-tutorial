@@ -701,9 +701,7 @@ async def test_a_method_declaration_round_trips_through_the_address_space(
     report = await author.author_object_type(
         ObjectTypeSpec(
             name="ValveType",
-            components=(
-                ComponentSpec(name="Openness", data_type="Int32", initial=0),
-            ),
+            components=(ComponentSpec(name="Openness", data_type="Int32", initial=0),),
             methods=(
                 MethodSpec(
                     name="Open",

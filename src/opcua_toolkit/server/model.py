@@ -873,9 +873,7 @@ class ObjectTypeSpec(BaseModel):
     def mandatory_method_names(self) -> tuple[str, ...]:
         """Methods every instance of this type must have."""
         return tuple(
-            method.name
-            for method in self.methods
-            if method.rule is ModellingRule.MANDATORY
+            method.name for method in self.methods if method.rule is ModellingRule.MANDATORY
         )
 
     @property

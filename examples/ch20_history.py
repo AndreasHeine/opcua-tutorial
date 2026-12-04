@@ -26,9 +26,7 @@ async def run() -> None:
     """Write several DataValues, read server history, then retain client-side samples."""
     path = Path("chapter20-demo-history.db")
     await asyncio.to_thread(path.unlink, missing_ok=True)
-    server = DemoServer(
-        DemoServerConfig(port=0, simulate=False, historize=True, history_path=path)
-    )
+    server = DemoServer(DemoServerConfig(port=0, simulate=False, historize=True, history_path=path))
     await server.start()
     try:
         for value in (22.0, 23.0, 24.0):

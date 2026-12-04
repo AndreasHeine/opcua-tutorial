@@ -15,7 +15,7 @@ no code that "should" run.
 src/opcua_toolkit/   the toolkit: browse, read, write, methods, subscriptions,
                      supervision, discovery, limits, health, settings, config, buffer, spool,
                      server authoring, demo server, CLI
-examples/            one runnable script per chapter (ch04 … ch16 today), plus gateway.yaml
+examples/            runnable scripts for Chapters 4–31, plus gateway.yaml
 tests/               unit tests plus integration tests against a live asyncua server
 docs/                the chapters, the roadmap, and how to verify with UaExpert or Prosys
 docker/ + compose    the demo server as a container
@@ -88,9 +88,17 @@ facts.
 | `settings` | Typed configuration that refuses the mistakes a config file makes |
 | `config` | One application's configuration as types: layers, provenance, and a review that refuses contradictions and reports weaknesses |
 | `buffer` / `spool` | The bounded points between a tag and a sink: a buffer that names every record it dropped, and a file that survives the restart |
-| `server` | Authoring an address space over a client session (`ObjectTypeSpec` / `ComponentSpec` / `AddressSpaceAuthor`), and reading back what a server promises about its own types (`AddressSpaceReader`) |
+| `server` | Authoring an address space over a client session, reading model promises, and checking instances |
+| `quality` / `history` | Complete DataValue quality/timestamps and bounded/history reads |
+| `server_runtime` / `events` | Server-owned callbacks, runtime nodes and event notifications |
+| `companion` / `companion_profile` | Model overlap and normative companion requirements |
+| `companion_authoring` / `model_selection` | Verified profile authoring and deterministic fallback/refusal |
+| `certificates` / `authorization` | Certificate identity/trust and explicit role capabilities |
+| `deployment` | Bind, advertised endpoint, container and proxy review |
+| `diagnostics` / `testing` | Structured redacted logs and repeatable fault evidence |
+| `interfaces` / `gateway` | Outward envelopes and explicit edge-gateway lifecycle |
 | `devserver` | The demo server, with the limits and refusals a tutorial needs |
-| `cli` | `opcua-toolkit discover / browse / inspect / read / write / call / subscribe` |
+| `cli` | `opcua-toolkit discover / browse / inspect / read / write / call / subscribe / types` |
 
 ## The idea running through it
 
@@ -109,12 +117,13 @@ down.
 
 ## Status
 
-Chapters 1-16 are complete: the toolkit core, thirteen chapter examples, the unit
-and integration suites, the container setup and CI. Parts 1-4 and chapter 16 of Part 5
-are built, and the rest of Parts 5-8 (chapters 17-31) build on what exists now - the
-rest of the server side, companion specifications, security, logging, testing,
-architecture - and end with the edge gateway.
-[docs/ROADMAP.md](docs/ROADMAP.md) lists what exists and what is next.
+All 31 chapter pages exist, and Chapters 4–31 have runnable examples plus unit and/or
+integration proof. Parts 5–8 cover the server side, companion specifications, security,
+logging, testing, outward interfaces and lifecycle architecture.
+
+The capstone remains separate: Chapter 31 defines the assembly contract and state model, but a
+single continuously running edge-gateway program is still planned. [docs/ROADMAP.md](docs/ROADMAP.md)
+tracks that final integration work.
 
 ## Origin and licence
 

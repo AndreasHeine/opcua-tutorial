@@ -23,7 +23,8 @@ from promising behavior its in-memory API never measures.
 
 ```python
 evidence = await inject_fault(
-    FaultSpec(FaultKind.DISCONNECT), action,
+    FaultSpec(FaultKind.DISCONNECT),
+    action,
     name="reconnect after lost server",
     expected_exception=ConnectionError,
 )

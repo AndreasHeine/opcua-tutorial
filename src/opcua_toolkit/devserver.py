@@ -605,11 +605,7 @@ class DemoServer:
                 while supertype is not None and supertype in mandatory_by_type:
                     names |= mandatory_by_type[supertype]
                     supertype = next(
-                        (
-                            spec.supertype
-                            for spec in AUTHORED_TYPES
-                            if spec.name == supertype
-                        ),
+                        (spec.supertype for spec in AUTHORED_TYPES if spec.name == supertype),
                         None,
                     )
                 mandatory_by_type[type_spec.name] = names

@@ -10,6 +10,7 @@ from opcua_toolkit import FaultKind, FaultSpec, inject_fault
 
 async def run() -> None:
     """Inject one disconnect-shaped exception and retain it as evidence."""
+
     async def action() -> None:
         raise ConnectionError("demo server disappeared")
 
