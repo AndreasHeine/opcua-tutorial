@@ -43,6 +43,16 @@ from __future__ import annotations
 
 from importlib.metadata import PackageNotFoundError, version
 
+from opcua_toolkit.authorization import (
+    ENGINEER,
+    OPERATOR,
+    VIEWER,
+    AuthorizationDecision,
+    Capability,
+    Identity,
+    Role,
+    RoleAuthorizer,
+)
 from opcua_toolkit.browse import BrowseStats, BrowseTree, NamespaceExplorer, NodeRef
 from opcua_toolkit.buffer import (
     BufferDecision,
@@ -205,12 +215,16 @@ except PackageNotFoundError:  # running from a source checkout without the insta
     __version__ = "2.0.0"
 
 __all__ = [
+    "ENGINEER",
+    "OPERATOR",
+    "VIEWER",
     "AccessRights",
     "AddressSpaceAuthor",
     "AddressSpaceError",
     "AddressSpaceReader",
     "ApplicationConfig",
     "ArgumentSpec",
+    "AuthorizationDecision",
     "BrowsePathError",
     "BrowseStats",
     "BrowseTree",
@@ -221,6 +235,7 @@ __all__ = [
     "BulkReader",
     "BulkWriter",
     "CallResult",
+    "Capability",
     "CertificateIdentity",
     "ClientSettings",
     "CompanionModel",
@@ -252,6 +267,7 @@ __all__ = [
     "FindingSeverity",
     "HistoryReader",
     "HistorySample",
+    "Identity",
     "InstanceComponent",
     "InstanceReport",
     "InstanceSpec",
@@ -293,6 +309,8 @@ __all__ = [
     "ResolvedConfig",
     "ResolvedValue",
     "RetryPolicy",
+    "Role",
+    "RoleAuthorizer",
     "RuntimeNodeManager",
     "RuntimeNodeSpec",
     "SampleHistory",
