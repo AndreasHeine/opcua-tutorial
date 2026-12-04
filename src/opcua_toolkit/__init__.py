@@ -60,6 +60,7 @@ from opcua_toolkit.companion import (
     analyze_model_set,
     analyze_type_overlap,
 )
+from opcua_toolkit.companion_authoring import CompanionModel, build_companion_model
 from opcua_toolkit.companion_profile import (
     CompanionProfileReport,
     CompanionRequirement,
@@ -209,6 +210,7 @@ __all__ = [
     "BulkWriter",
     "CallResult",
     "ClientSettings",
+    "CompanionModel",
     "CompanionProfileReport",
     "CompanionRequirement",
     "ComponentKind",
@@ -317,6 +319,7 @@ __all__ = [
     "as_node_class",
     "as_qualified_name",
     "buffering_handler",
+    "build_companion_model",
     "check_companion_profile",
     "chunked",
     "classify_service_level",

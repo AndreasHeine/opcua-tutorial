@@ -80,6 +80,7 @@ Building blocks: `server` (`model`, `reader`, `authoring`) (Chapter 16).
 
 | 21 | Information model inheritance | How a companion spec extends the base model, and what a client sees when two models overlap | built: `examples/ch21_model_inheritance.py` |
 | 22 | Reading a companion specification | OPC 10000-7 and friends: what is normative, what is a figure, and what a vendor is allowed to omit | built: `examples/ch22_reading_companion_spec.py` |
+| 23 | Applying one | Building and consuming an address space that follows a companion specification, including the nodes you must not invent | built: `examples/ch23_applying_companion_spec.py` |
 
 | Chapter | Title | The one thing to understand |
 | --- | --- | --- |
