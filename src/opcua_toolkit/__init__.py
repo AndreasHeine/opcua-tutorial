@@ -99,6 +99,12 @@ from opcua_toolkit.config import (
     discovery_settings,
     load_config,
 )
+from opcua_toolkit.deployment import (
+    DeploymentFinding,
+    DeploymentReview,
+    DeploymentSeverity,
+    review_deployment,
+)
 from opcua_toolkit.devserver import DemoServer, DemoServerConfig
 from opcua_toolkit.diagnostics import JsonFormatter, configure_logging, log_with
 from opcua_toolkit.discovery import DiscoveredServer, EndpointDiscovery, EndpointInfo, ServerProfile
@@ -257,6 +263,9 @@ __all__ = [
     "DemoEventSource",
     "DemoServer",
     "DemoServerConfig",
+    "DeploymentFinding",
+    "DeploymentReview",
+    "DeploymentSeverity",
     "DiscoveredServer",
     "DropPolicy",
     "EndpointDiscovery",
@@ -373,6 +382,7 @@ __all__ = [
     "offer_many",
     "read_certificate",
     "resolve_data_type",
+    "review_deployment",
     "select_model",
     "type_definition_name",
     "unwrap",
