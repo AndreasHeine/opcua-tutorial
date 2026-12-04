@@ -129,6 +129,7 @@ from opcua_toolkit.errors import (
     format_node_id,
 )
 from opcua_toolkit.events import DemoEventSource, EventRecord, EventSubscriber
+from opcua_toolkit.gateway import EdgeGatewayState, GatewayPhase, GatewayTransition
 from opcua_toolkit.health import ServerHealth, ServiceLevelBand, classify_service_level
 from opcua_toolkit.history import HistoryReader, HistorySample, SampleHistory
 from opcua_toolkit.inspector import AccessRights, NodeDescriptor, NodeInspector
@@ -276,6 +277,7 @@ __all__ = [
     "DeploymentSeverity",
     "DiscoveredServer",
     "DropPolicy",
+    "EdgeGatewayState",
     "EndpointDiscovery",
     "EndpointInfo",
     "EndpointNotFoundError",
@@ -286,6 +288,8 @@ __all__ = [
     "FaultSpec",
     "FindingSeverity",
     "GatewayHealth",
+    "GatewayPhase",
+    "GatewayTransition",
     "HealthState",
     "HistoryReader",
     "HistorySample",
