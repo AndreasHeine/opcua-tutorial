@@ -294,8 +294,13 @@ class DemoServer:
             raise KeyError(f"unknown demo method {name!r}") from exc
 
     @property
+    def line_node(self) -> Node:
+        """The in-process Line1 node for server-side examples in Chapters 18 and 19."""
+        return self._nodes["line"]
+
+    @property
     def server_instance(self) -> Server:
-        """The in-process server, for Chapter 18's server-side examples only."""
+        """The in-process server, for Part 5 server-side examples only."""
         return self._require_server()
 
     @property

@@ -91,6 +91,7 @@ from opcua_toolkit.errors import (
     describe_status,
     format_node_id,
 )
+from opcua_toolkit.events import DemoEventSource, EventRecord, EventSubscriber
 from opcua_toolkit.health import ServerHealth, ServiceLevelBand, classify_service_level
 from opcua_toolkit.inspector import AccessRights, NodeDescriptor, NodeInspector
 from opcua_toolkit.limits import OperationLimits, chunked
@@ -205,6 +206,7 @@ __all__ = [
     "ConnectionSupervisor",
     "DataChangeRecord",
     "DeclarationReport",
+    "DemoEventSource",
     "DemoServer",
     "DemoServerConfig",
     "DiscoveredServer",
@@ -212,6 +214,8 @@ __all__ = [
     "EndpointDiscovery",
     "EndpointInfo",
     "EndpointNotFoundError",
+    "EventRecord",
+    "EventSubscriber",
     "FindingSeverity",
     "InstanceComponent",
     "InstanceReport",
