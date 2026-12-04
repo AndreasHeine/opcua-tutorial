@@ -118,6 +118,12 @@ from opcua_toolkit.methods import (
     MethodDescriptor,
     MethodInvoker,
 )
+from opcua_toolkit.model_selection import (
+    ModelCandidate,
+    ModelSelection,
+    SelectionOutcome,
+    select_model,
+)
 from opcua_toolkit.quality import QualityReader, QualitySample
 from opcua_toolkit.read import BulkReader, BulkReadStats, ReadResult
 from opcua_toolkit.resilience import ConnectionStatus, ConnectionSupervisor
@@ -253,7 +259,9 @@ __all__ = [
     "MethodInvoker",
     "MethodNotFoundError",
     "MethodSpec",
+    "ModelCandidate",
     "ModelOverlapReport",
+    "ModelSelection",
     "ModellingRule",
     "MonitoredItemHandle",
     "NamespaceExplorer",
@@ -283,6 +291,7 @@ __all__ = [
     "SampleHistory",
     "SecurityConfigurationError",
     "SecuritySettings",
+    "SelectionOutcome",
     "ServerHealth",
     "ServerMethodRegistry",
     "ServerProfile",
@@ -337,6 +346,7 @@ __all__ = [
     "make_variant",
     "offer_many",
     "resolve_data_type",
+    "select_model",
     "type_definition_name",
     "unwrap",
 ]
