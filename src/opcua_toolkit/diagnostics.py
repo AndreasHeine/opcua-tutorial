@@ -18,6 +18,20 @@ _DATE_FORMAT = "%Y-%m-%d %H:%M:%S"
 
 _LOGGERS_WITH_NOISY_DEFAULTS = ("asyncua", "asyncua.client", "asyncua.server", "asyncua.common")
 
+_SENSITIVE_KEYS = frozenset(
+    {
+        "password",
+        "private_key_password",
+        "authorization",
+        "authentication_token",
+        "auth_token",
+        "secret",
+        "client_secret",
+        "token",
+    }
+)
+_REDACTED = "[REDACTED]"
+
 
 class JsonFormatter(logging.Formatter):
     """One JSON object per line, ready for Loki, Elasticsearch or CloudWatch."""
@@ -34,7 +48,7 @@ class JsonFormatter(logging.Formatter):
         }
         extras = getattr(record, "extra_fields", None)
         if isinstance(extras, dict):
-            payload.update(extras)
+            payload.update(redact_fields(extras))
         if record.exc_info:
             payload["exception"] = self.formatException(record.exc_info)
         return json.dumps(payload, ensure_ascii=False)
@@ -74,6 +88,29 @@ def configure_logging(
     return root
 
 
+def redact_fields(fields: Mapping[str, Any]) -> dict[str, Any]:
+    """Recursively redact credentials without mutating the caller's dictionary.
+
+    Key matching is case-insensitive and treats common separators equivalently, so
+    ``PrivateKeyPassword``, ``private_key_password`` and nested token fields cannot leak
+    merely because one integration renamed the YAML key.
+    """
+    redacted: dict[str, Any] = {}
+    for key, value in fields.items():
+        normalized = key.lower().replace("-", "_")
+        if normalized in _SENSITIVE_KEYS or normalized.endswith("_password"):
+            redacted[key] = _REDACTED
+        elif isinstance(value, Mapping):
+            redacted[key] = redact_fields(value)
+        elif isinstance(value, list):
+            redacted[key] = [
+                redact_fields(item) if isinstance(item, Mapping) else item for item in value
+            ]
+        else:
+            redacted[key] = value
+    return redacted
+
+
 def log_with(
     logger: logging.Logger,
     level: int,
@@ -96,4 +133,4 @@ def log_with(
     logger.log(level, message, extra={"extra_fields": merged})
 
 
-__all__ = ["JsonFormatter", "configure_logging", "log_with"]
+__all__ = ["JsonFormatter", "configure_logging", "log_with", "redact_fields"]

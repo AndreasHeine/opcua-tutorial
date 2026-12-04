@@ -106,7 +106,7 @@ from opcua_toolkit.deployment import (
     review_deployment,
 )
 from opcua_toolkit.devserver import DemoServer, DemoServerConfig
-from opcua_toolkit.diagnostics import JsonFormatter, configure_logging, log_with
+from opcua_toolkit.diagnostics import JsonFormatter, configure_logging, log_with, redact_fields
 from opcua_toolkit.discovery import DiscoveredServer, EndpointDiscovery, EndpointInfo, ServerProfile
 from opcua_toolkit.errors import (
     AddressSpaceError,
@@ -381,6 +381,7 @@ __all__ = [
     "make_variant",
     "offer_many",
     "read_certificate",
+    "redact_fields",
     "resolve_data_type",
     "review_deployment",
     "select_model",
