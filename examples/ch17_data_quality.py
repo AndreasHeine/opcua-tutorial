@@ -8,6 +8,10 @@ Or read an existing node without changing its value:
 
     uv run python examples/ch17_data_quality.py \
         --endpoint opc.tcp://localhost:4840 --node ns=2;s=Temperature
+
+Modes: demo, endpoint
+Learning goal: Keep Value, StatusCode and both timestamps as one measurement.
+Invocation: uv run python examples/ch17_data_quality.py --demo
 """
 
 from __future__ import annotations

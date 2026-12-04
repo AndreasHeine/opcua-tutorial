@@ -1,4 +1,9 @@
-"""Chapter 24: select among companion and vendor models without browse-order guessing."""
+"""Chapter 24: select among companion and vendor models without browse-order guessing.
+
+Modes: owned-server
+Learning goal: Select or refuse models by an explicit priority and overlap policy.
+Invocation: uv run python examples/ch24_multiple_models.py
+"""
 
 from __future__ import annotations
 

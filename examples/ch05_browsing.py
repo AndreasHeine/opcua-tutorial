@@ -16,6 +16,10 @@ Run it:
 
     uv run python examples/ch05_browsing.py --demo
     uv run python examples/ch05_browsing.py --endpoint opc.tcp://127.0.0.1:4840
+
+Modes: demo, endpoint
+Learning goal: Resolve Nodes by typed references instead of hardcoded NodeIds.
+Invocation: uv run python examples/ch05_browsing.py --demo
 """
 
 from __future__ import annotations

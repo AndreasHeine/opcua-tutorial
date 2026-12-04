@@ -1,4 +1,9 @@
-"""Chapter 31: the edge gateway lifecycle assembled from the reusable blocks."""
+"""Chapter 31: the edge gateway lifecycle assembled from the reusable blocks.
+
+Modes: offline
+Learning goal: Make component readiness and restart/degradation phases explicit.
+Invocation: uv run python examples/ch31_architecture.py
+"""
 
 from __future__ import annotations
 

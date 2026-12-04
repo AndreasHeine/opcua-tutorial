@@ -23,6 +23,10 @@ Run it:
 The demo server keeps writing its process tags, so this example also drives one value
 by hand to show the difference between "something arrived" and "the value I wrote
 arrived".
+
+Modes: demo, endpoint
+Learning goal: Dispatch notifications in order to independent handlers.
+Invocation: uv run python examples/ch11_dispatch.py --demo
 """
 
 from __future__ import annotations

@@ -1,4 +1,9 @@
-"""Chapter 21: compare inherited information models from the live address space."""
+"""Chapter 21: compare inherited information models from the live address space.
+
+Modes: owned-server
+Learning goal: Compare expanded type inheritance and model overlap explicitly.
+Invocation: uv run python examples/ch21_model_inheritance.py
+"""
 
 from __future__ import annotations
 

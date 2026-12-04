@@ -89,6 +89,7 @@ docker/                   the demo server image, and docker-compose.yml
 | Tested | a unit test for each decision, an integration test for each protocol claim |
 | Reusable | each chapter leaves a class or module that a later chapter imports |
 | Verifiable | each chapter page has a verification section for UaExpert / Prosys / the CLI |
+| Explicit example mode | a script states whether it needs `demo`, `endpoint`, an `owned-server`, or is `offline` |
 
 ### Naming, so a chapter, a file and a test agree
 

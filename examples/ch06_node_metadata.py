@@ -15,6 +15,10 @@ Run it:
 
     uv run python examples/ch06_node_metadata.py --demo
     uv run python examples/ch06_node_metadata.py --endpoint opc.tcp://127.0.0.1:4840
+
+Modes: demo, endpoint
+Learning goal: Read node metadata without confusing published permission with enforcement.
+Invocation: uv run python examples/ch06_node_metadata.py --demo
 """
 
 from __future__ import annotations

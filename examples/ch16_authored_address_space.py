@@ -27,6 +27,10 @@ With ``--demo`` the tutorial server starts with its opt-in authored namespace (t
 one more type of its own over a client session. Pointed at a real server the authoring half is
 skipped - it would write into somebody's plant - and everything a reader can learn from a server it
 does not own still runs.
+
+Modes: demo, endpoint
+Learning goal: Author a model and verify the server's read-back contract.
+Invocation: uv run python examples/ch16_authored_address_space.py --demo
 """
 
 from __future__ import annotations

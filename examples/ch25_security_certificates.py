@@ -3,6 +3,10 @@
 Run against an existing server, or use ``--demo`` for the tutorial's unsecured endpoint:
 
     uv run python examples/ch25_security_certificates.py --demo
+
+Modes: demo, endpoint
+Learning goal: Bind policy/mode selection to certificate fingerprint and ApplicationURI trust.
+Invocation: uv run python examples/ch25_security_certificates.py --demo
 """
 
 from __future__ import annotations

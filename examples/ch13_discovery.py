@@ -22,6 +22,10 @@ Run it:
 
 The example ends by printing the client configuration it derived from the server - the
 YAML file Chapter 14 loads instead of a source file full of constants.
+
+Modes: demo, endpoint
+Learning goal: Derive configuration inputs from endpoint and namespace discovery.
+Invocation: uv run python examples/ch13_discovery.py --demo
 """
 
 from __future__ import annotations

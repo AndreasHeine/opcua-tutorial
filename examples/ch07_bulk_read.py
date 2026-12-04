@@ -17,6 +17,10 @@ Run it:
 
     uv run python examples/ch07_bulk_read.py --demo
     uv run python examples/ch07_bulk_read.py --endpoint opc.tcp://127.0.0.1:4840
+
+Modes: demo, endpoint
+Learning goal: Measure bulk Read chunking and keep one status per requested node.
+Invocation: uv run python examples/ch07_bulk_read.py --demo
 """
 
 from __future__ import annotations

@@ -29,6 +29,10 @@ Run it:
 Or through the CLI, which runs the same code path a deployment would:
 
     uv run opcua-toolkit config --file examples/gateway.yaml --check-server opc.tcp://...
+
+Modes: demo, endpoint
+Learning goal: Refuse contradictory configuration before opening a session.
+Invocation: uv run python examples/ch14_configuration.py --demo
 """
 
 from __future__ import annotations

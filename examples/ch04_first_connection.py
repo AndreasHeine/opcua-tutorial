@@ -17,6 +17,11 @@ Run it:
 
 Keep this file. The shape - settings in, client out, report, clean disconnect -
 is the shape of every later chapter and of the final project.
+
+Modes: demo, endpoint
+Learning goal: Distinguish a requested connection from the endpoint and health the
+  server actually answers.
+Invocation: uv run python examples/ch04_first_connection.py --demo
 """
 
 from __future__ import annotations

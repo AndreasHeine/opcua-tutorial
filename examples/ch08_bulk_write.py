@@ -25,6 +25,10 @@ Every successful write writes back the value the node already holds, and a node 
 server calls read only is never written when the server is not the tutorial's own. The
 one value this example really changes sits on the demo server and is put back after the
 demonstration.
+
+Modes: demo, endpoint
+Learning goal: Keep one outcome per Write and distinguish request success from item success.
+Invocation: uv run python examples/ch08_bulk_write.py --demo
 """
 
 from __future__ import annotations

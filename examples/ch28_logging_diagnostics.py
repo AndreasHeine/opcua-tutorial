@@ -1,4 +1,9 @@
-"""Chapter 28: structured, redacted diagnostics for a gateway decision."""
+"""Chapter 28: structured, redacted diagnostics for a gateway decision.
+
+Modes: offline
+Learning goal: Emit structured diagnostics without leaking credentials.
+Invocation: uv run python examples/ch28_logging_diagnostics.py
+"""
 
 from __future__ import annotations
 

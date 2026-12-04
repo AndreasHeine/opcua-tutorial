@@ -29,6 +29,10 @@ Run it:
 With ``--demo`` the demo server keeps changing its process tags, so the values that
 arrive are spontaneous; the one value the example writes itself proves the path from
 a write to a notification.
+
+Modes: demo, endpoint
+Learning goal: Observe negotiated subscription and monitored-item parameters.
+Invocation: uv run python examples/ch10_subscriptions.py --demo
 """
 
 from __future__ import annotations

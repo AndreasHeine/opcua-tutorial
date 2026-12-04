@@ -1,4 +1,9 @@
-"""Chapter 27: review bind host, advertised URL and proxy/container placement."""
+"""Chapter 27: review bind host, advertised URL and proxy/container placement.
+
+Modes: offline
+Learning goal: Distinguish bind topology from the endpoint clients are told to dial.
+Invocation: uv run python examples/ch27_deployment.py
+"""
 
 from __future__ import annotations
 

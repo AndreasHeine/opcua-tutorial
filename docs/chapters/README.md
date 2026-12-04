@@ -5,7 +5,9 @@ rules; Chapters 4–31 contain runnable programs and tests against the live demo
 assembly is documented in [capstone_edge_gateway.md](capstone_edge_gateway.md), while a production
 daemon and concrete outward adapters remain roadmap deployment work.
 
-Every chapter follows the same learning contract:
+Every chapter follows the same learning contract. Numbered examples also carry machine-readable
+`Modes:`, `Learning goal:` and `Invocation:` fields in their module docstring; the unit suite refuses
+an example that hides how it is meant to run:
 
 1. **Why this matters** - the production problem and the decision the chapter teaches.
 2. **OPC UA theory** - the service, model or protocol fact independently of this repository.

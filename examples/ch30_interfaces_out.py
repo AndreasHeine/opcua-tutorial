@@ -1,4 +1,9 @@
-"""Chapter 30: a gateway publishes health and data envelopes without coupling transports."""
+"""Chapter 30: a gateway publishes health and data envelopes without coupling transports.
+
+Modes: offline
+Learning goal: Hand transport-neutral health and data envelopes to an outward adapter.
+Invocation: uv run python examples/ch30_interfaces_out.py
+"""
 
 from __future__ import annotations
 

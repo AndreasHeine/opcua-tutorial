@@ -1,4 +1,9 @@
-"""Chapter 23: author a traceable companion profile over a client session."""
+"""Chapter 23: author a traceable companion profile over a client session.
+
+Modes: owned-server
+Learning goal: Author only complete companion requirements and verify the server read-back.
+Invocation: uv run python examples/ch23_applying_companion_spec.py
+"""
 
 from __future__ import annotations
 

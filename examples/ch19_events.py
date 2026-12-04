@@ -3,6 +3,10 @@
 Run:
 
     uv run python examples/ch19_events.py
+
+Modes: owned-server
+Learning goal: Receive an event through an explicit EventFilter and SelectClause.
+Invocation: uv run python examples/ch19_events.py
 """
 
 from __future__ import annotations

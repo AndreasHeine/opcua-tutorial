@@ -1,4 +1,9 @@
-"""Chapter 22: turn a companion specification into an explicit checkable profile."""
+"""Chapter 22: turn a companion specification into an explicit checkable profile.
+
+Modes: owned-server
+Learning goal: Classify normative, optional, conditional and informative profile claims.
+Invocation: uv run python examples/ch22_reading_companion_spec.py
+"""
 
 from __future__ import annotations
 

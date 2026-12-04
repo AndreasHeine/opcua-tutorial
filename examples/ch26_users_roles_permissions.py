@@ -1,4 +1,9 @@
-"""Chapter 26: authentication and role authorization are not AccessLevel."""
+"""Chapter 26: authentication and role authorization are not AccessLevel.
+
+Modes: owned-server
+Learning goal: Separate authenticated identity, role capability and Variable access.
+Invocation: uv run python examples/ch26_users_roles_permissions.py
+"""
 
 from __future__ import annotations
 

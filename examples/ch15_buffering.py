@@ -20,6 +20,10 @@ With ``--demo`` the example writes every value it counts, so a missing notificat
 come from a queue and never from a plant that changed something on its own. Point it at a real
 plant and the write-driven sections say so out loud while the replay sections work off whatever
 that server reported.
+
+Modes: demo, endpoint
+Learning goal: Name buffer ownership, capacity and every admitted loss.
+Invocation: uv run python examples/ch15_buffering.py --demo
 """
 
 from __future__ import annotations

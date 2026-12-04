@@ -20,6 +20,10 @@ Run it:
 
     uv run python examples/ch09_methods.py --demo
     uv run python examples/ch09_methods.py --endpoint opc.tcp://127.0.0.1:4840
+
+Modes: demo, endpoint
+Learning goal: Discover a Method signature, then call it by declared argument names.
+Invocation: uv run python examples/ch09_methods.py --demo
 """
 
 from __future__ import annotations

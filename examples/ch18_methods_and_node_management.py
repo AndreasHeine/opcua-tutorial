@@ -7,6 +7,10 @@ delete runtime nodes underneath a bounded owner.
 Run with the tutorial server in-process:
 
     uv run python examples/ch18_methods_and_node_management.py
+
+Modes: owned-server
+Learning goal: Separate Method declaration, server callback and runtime node ownership.
+Invocation: uv run python examples/ch18_methods_and_node_management.py
 """
 
 from __future__ import annotations

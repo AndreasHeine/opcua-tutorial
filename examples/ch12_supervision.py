@@ -29,6 +29,10 @@ Run it:
 This one changes the server on purpose, so it needs the demo server. Expect asyncua's
 own warning logs while the link is down: that noise is what the supervisor turns into
 a state an operator can read.
+
+Modes: demo
+Learning goal: Classify connection, service and subscription health separately.
+Invocation: uv run python examples/ch12_supervision.py --demo
 """
 
 from __future__ import annotations

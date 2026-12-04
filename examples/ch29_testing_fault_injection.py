@@ -1,4 +1,9 @@
-"""Chapter 29: run a fault injection and print evidence, not a blind assertion."""
+"""Chapter 29: run a fault injection and print evidence, not a blind assertion.
+
+Modes: offline
+Learning goal: Record which fault was injected and which outcome the test actually observed.
+Invocation: uv run python examples/ch29_testing_fault_injection.py
+"""
 
 from __future__ import annotations
 

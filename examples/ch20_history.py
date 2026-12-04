@@ -3,6 +3,10 @@
 Run:
 
     uv run python examples/ch20_history.py
+
+Modes: owned-server
+Learning goal: Distinguish server history from bounded application-owned observation history.
+Invocation: uv run python examples/ch20_history.py
 """
 
 from __future__ import annotations
