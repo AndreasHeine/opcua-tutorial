@@ -53,6 +53,13 @@ from opcua_toolkit.buffer import (
     buffering_handler,
     offer_many,
 )
+from opcua_toolkit.companion import (
+    DeclarationOverlap,
+    ModelOverlapReport,
+    OverlapKind,
+    analyze_model_set,
+    analyze_type_overlap,
+)
 from opcua_toolkit.config import (
     ApplicationConfig,
     ConfigFinding,
@@ -206,6 +213,7 @@ __all__ = [
     "ConnectionStatus",
     "ConnectionSupervisor",
     "DataChangeRecord",
+    "DeclarationOverlap",
     "DeclarationReport",
     "DemoEventSource",
     "DemoServer",
@@ -234,6 +242,7 @@ __all__ = [
     "MethodInvoker",
     "MethodNotFoundError",
     "MethodSpec",
+    "ModelOverlapReport",
     "ModellingRule",
     "MonitoredItemHandle",
     "NamespaceExplorer",
@@ -248,6 +257,7 @@ __all__ = [
     "OpcuaToolkitError",
     "OperationLimitError",
     "OperationLimits",
+    "OverlapKind",
     "PartialFailureError",
     "QualityReader",
     "QualitySample",
@@ -291,6 +301,8 @@ __all__ = [
     "WriteOutcome",
     "WriteReport",
     "__version__",
+    "analyze_model_set",
+    "analyze_type_overlap",
     "as_node_class",
     "as_qualified_name",
     "buffering_handler",
