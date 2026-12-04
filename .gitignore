@@ -33,6 +33,9 @@ trust/
 .cache/
 shelf/
 
+# Local LinkedIn drafts generated from the tutorial chapters
+posts/
+
 # Editors and OS noise
 .DS_Store
 Thumbs.db
